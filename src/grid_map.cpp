@@ -51,7 +51,7 @@ std::optional<GridMap> GridMap::parse(std::string_view text) {
       if (symbol != '.' && symbol != '#') {
         return std::nullopt;
       }
-      free.push_back(symbol == '.' ? 1 : 0);
+      free.push_back(symbol == '.' ? char{1} : char{0});
     }
   }
   return GridMap(static_cast<int>(width), static_cast<int>(lines.size()), std::move(free));
@@ -61,7 +61,7 @@ GridMap GridMap::warehouse(int width, int height) {
   std::vector<char> free;
   for (int y = 0; y < height; ++y) {
     for (int x = 0; x < width; ++x) {
-      free.push_back(is_warehouse_shelf(x, y, width, height) ? 0 : 1);
+      free.push_back(is_warehouse_shelf(x, y, width, height) ? char{0} : char{1});
     }
   }
   return GridMap(width, height, std::move(free));
