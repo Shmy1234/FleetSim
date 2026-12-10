@@ -11,8 +11,8 @@
 namespace fleetsim {
 
 struct SearchLimits {
-  Tick horizon{100};
-  int max_expansions{20000};
+  Tick horizon{64};
+  int max_expansions{4000};
 };
 
 struct SearchRequest {
