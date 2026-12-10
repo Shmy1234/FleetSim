@@ -8,6 +8,7 @@
 
 #include "fleetsim/failure.hpp"
 #include "fleetsim/grid_map.hpp"
+#include "fleetsim/trace.hpp"
 
 namespace fleetsim {
 
@@ -34,6 +35,10 @@ std::optional<PlannerKind> parse_planner(std::string_view text) {
 }
 
 bool apply_option(CliOptions& options, std::string_view name, std::string_view value) {
+  if (name == "--trace") {
+    options.trace_path = std::string(value);
+    return !value.empty();
+  }
   if (name == "--planner") {
     const auto planner = parse_planner(value);
     options.planner = planner.value_or(options.planner);
@@ -48,11 +53,30 @@ bool apply_option(CliOptions& options, std::string_view name, std::string_view v
                 : name == "--seed"     ? &options.seed
                 : name == "--failures" ? &options.failures
                 : name == "--interval" ? &options.interval
+                : name == "--seeds"    ? &options.seeds
                                        : nullptr;
   if (target != nullptr) {
     *target = *number;
   }
   return target != nullptr;
+}
+
+FailureProfile failure_profile(const CliOptions& options) {
+  FailureProfile profile;
+  profile.count = options.failures;
+  profile.horizon = options.ticks;
+  profile.duration = 20;
+  profile.robot_count = options.robots;
+  return profile;
+}
+
+SimulationConfig simulation_config(const CliOptions& options) {
+  SimulationConfig config;
+  config.robot_count = options.robots;
+  config.task_interval = options.interval;
+  config.task_seed = static_cast<std::uint64_t>(options.seed);
+  config.planner = options.planner;
+  return config;
 }
 
 }
@@ -72,25 +96,34 @@ std::optional<CliOptions> parse_arguments(const std::vector<std::string>& argume
 
 std::string usage() {
   return "usage: fleetsim_cli [--planner local|global] [--robots N] [--ticks N] [--seed N] "
-         "[--failures N] [--interval N]\n";
+         "[--failures N] [--interval N] [--seeds N] [--trace FILE]\n";
 }
 
-Metrics run_scenario(const CliOptions& options) {
+std::string planner_name(PlannerKind planner) {
+  return planner == PlannerKind::GlobalReplan ? "global" : "local";
+}
+
+ScenarioOutput run_scenario(const CliOptions& options) {
   const GridMap map = GridMap::warehouse(16, 11);
-  FailureProfile profile;
-  profile.count = options.failures;
-  profile.horizon = options.ticks;
-  profile.duration = 20;
-  profile.robot_count = options.robots;
   const auto seed = static_cast<std::uint64_t>(options.seed);
-  SimulationConfig config;
-  config.robot_count = options.robots;
-  config.task_interval = options.interval;
-  config.task_seed = seed;
-  config.planner = options.planner;
-  Simulation simulation(map, config, generate_failures(map, profile, seed + 1));
-  simulation.run(options.ticks);
-  return simulation.metrics();
+  const std::vector<Failure> failures =
+      generate_failures(map, failure_profile(options), seed + 1);
+  Simulation simulation(map, simulation_config(options), failures);
+  const bool tracing = !options.trace_path.empty();
+  std::vector<Frame> frames;
+  for (Tick tick = 0; tick < options.ticks; ++tick) {
+    if (tracing) {
+      frames.push_back(capture_frame(simulation));
+    }
+    simulation.step();
+  }
+  ScenarioOutput output{simulation.metrics(), ""};
+  if (tracing) {
+    frames.push_back(capture_frame(simulation));
+    output.trace = trace_json(map, TraceRun{planner_name(options.planner), options.seed, failures},
+                              frames);
+  }
+  return output;
 }
 
 }

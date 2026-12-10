@@ -1,3 +1,4 @@
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -11,7 +12,15 @@ int main(int argc, char** argv) {
     std::cerr << fleetsim::usage();
     return 2;
   }
-  const fleetsim::Metrics metrics = fleetsim::run_scenario(*options);
-  std::cout << fleetsim::to_json(metrics);
-  return metrics.vertex_collisions + metrics.edge_collisions == 0 ? 0 : 3;
+  const fleetsim::ScenarioOutput output = fleetsim::run_scenario(*options);
+  if (!options->trace_path.empty()) {
+    std::ofstream trace(options->trace_path);
+    trace << output.trace;
+    if (!trace) {
+      std::cerr << "cannot write trace to " << options->trace_path << '\n';
+      return 4;
+    }
+  }
+  std::cout << fleetsim::to_json(output.metrics);
+  return output.metrics.vertex_collisions + output.metrics.edge_collisions == 0 ? 0 : 3;
 }

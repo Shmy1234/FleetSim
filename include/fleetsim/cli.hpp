@@ -16,10 +16,18 @@ struct CliOptions {
   int seed{1};
   int failures{0};
   int interval{4};
+  int seeds{5};
+  std::string trace_path;
+};
+
+struct ScenarioOutput {
+  Metrics metrics;
+  std::string trace;
 };
 
 std::optional<CliOptions> parse_arguments(const std::vector<std::string>& arguments);
 std::string usage();
-Metrics run_scenario(const CliOptions& options);
+ScenarioOutput run_scenario(const CliOptions& options);
+std::string planner_name(PlannerKind planner);
 
 }
