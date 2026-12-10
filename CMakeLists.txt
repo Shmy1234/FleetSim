@@ -27,6 +27,10 @@ add_executable(fleetsim_cli app/main.cpp)
 target_link_libraries(fleetsim_cli PRIVATE fleetsim_core)
 fleetsim_warnings(fleetsim_cli)
 
+add_executable(fleetsim_bench app/bench.cpp)
+target_link_libraries(fleetsim_bench PRIVATE fleetsim_core)
+fleetsim_warnings(fleetsim_bench)
+
 if(FLEETSIM_BUILD_TESTS)
   enable_testing()
   include(FetchContent)
@@ -48,4 +52,11 @@ if(FLEETSIM_BUILD_TESTS)
     COMMAND fleetsim_cli --planner local --robots 6 --ticks 300 --seed 7 --failures 6)
   set_tests_properties(cli_end_to_end PROPERTIES
     PASS_REGULAR_EXPRESSION "\"vertex_collisions\": 0")
+
+  add_test(NAME cli_writes_trace
+    COMMAND fleetsim_cli --ticks 40 --failures 2 --trace ${CMAKE_BINARY_DIR}/trace-smoke.json)
+
+  add_test(NAME bench_smoke
+    COMMAND fleetsim_bench --seeds 1 --ticks 60 --failures 2)
+  set_tests_properties(bench_smoke PROPERTIES PASS_REGULAR_EXPRESSION "\"planner\":\"global\"")
 endif()
