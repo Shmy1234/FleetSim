@@ -22,4 +22,4 @@ class DeadlockDetector {
   std::map<std::vector<RobotId>, int> streaks_;
 };
 
-}  // namespace fleetsim
+}

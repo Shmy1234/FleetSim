@@ -28,4 +28,4 @@ class ReservationTable {
   std::map<Cell, Tick> last_vertex_time_;
 };
 
-}  // namespace fleetsim
+}

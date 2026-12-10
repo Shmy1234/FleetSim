@@ -88,5 +88,5 @@ TEST(Simulation, FailureForAMissingRobotIsIgnored) {
   EXPECT_EQ(simulation.metrics().failures_applied, 0);
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

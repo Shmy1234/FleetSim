@@ -27,7 +27,7 @@ std::vector<RobotId> cycle_from(const WaitsFor& waits_for, RobotId start) {
   }
 }
 
-}  // namespace
+}
 
 std::vector<std::vector<RobotId>> find_wait_cycles(const WaitsFor& waits_for) {
   std::set<std::vector<RobotId>> cycles;
@@ -55,4 +55,4 @@ std::vector<std::vector<RobotId>> DeadlockDetector::observe(const WaitsFor& wait
   return reported;
 }
 
-}  // namespace fleetsim
+}

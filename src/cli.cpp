@@ -55,7 +55,7 @@ bool apply_option(CliOptions& options, std::string_view name, std::string_view v
   return target != nullptr;
 }
 
-}  // namespace
+}
 
 std::optional<CliOptions> parse_arguments(const std::vector<std::string>& arguments) {
   if (arguments.size() % 2 != 0) {
@@ -93,4 +93,4 @@ Metrics run_scenario(const CliOptions& options) {
   return simulation.metrics();
 }
 
-}  // namespace fleetsim
+}

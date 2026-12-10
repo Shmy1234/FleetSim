@@ -11,7 +11,7 @@ bool is_swap(const std::vector<Cell>& before, const std::vector<Cell>& after, st
   return before[i] != after[i] && after[i] == before[j] && after[j] == before[i];
 }
 
-}  // namespace
+}
 
 CollisionCount count_collisions(const std::vector<Cell>& before, const std::vector<Cell>& after) {
   CollisionCount count;
@@ -27,4 +27,4 @@ CollisionCount count_collisions(const std::vector<Cell>& before, const std::vect
   return count;
 }
 
-}  // namespace fleetsim
+}

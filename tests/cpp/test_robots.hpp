@@ -23,4 +23,4 @@ inline Cell position_at(const Robot& robot, std::size_t step) {
   return step <= robot.plan.size() ? robot.plan[step - 1] : robot.plan.back();
 }
 
-}  // namespace fleetsim::test_support
+}

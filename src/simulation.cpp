@@ -31,7 +31,7 @@ void add_robot(Disruption& disruption, const Robot& robot) {
   disruption.cells.push_back(robot.position);
 }
 
-}  // namespace
+}
 
 Simulation::Simulation(GridMap map, const SimulationConfig& config, std::vector<Failure> failures)
     : map_(std::move(map)),
@@ -204,4 +204,4 @@ void Simulation::advance_modes() {
   }
 }
 
-}  // namespace fleetsim
+}

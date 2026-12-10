@@ -37,4 +37,4 @@ std::vector<RobotId> LocalRepairPolicy::select(const Fleet& fleet,
   return selected;
 }
 
-}  // namespace fleetsim
+}

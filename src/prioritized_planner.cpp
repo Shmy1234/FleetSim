@@ -47,7 +47,7 @@ std::vector<RobotId> by_priority(const Fleet& fleet, std::vector<RobotId> robots
   return robots;
 }
 
-}  // namespace
+}
 
 int replan_robots(Fleet& fleet, const std::vector<RobotId>& robots,
                   const PlanningContext& context) {
@@ -74,4 +74,4 @@ int replan_robots(Fleet& fleet, const std::vector<RobotId>& robots,
   return expansions;
 }
 
-}  // namespace fleetsim
+}

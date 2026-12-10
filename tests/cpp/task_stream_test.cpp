@@ -63,5 +63,5 @@ TEST(TaskStream, EmptyMapProducesNoTasks) {
   EXPECT_TRUE(collect(stream, 5).empty());
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

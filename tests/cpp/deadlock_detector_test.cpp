@@ -39,5 +39,5 @@ TEST(DeadlockDetector, BrokenCycleResetsTheStreak) {
   EXPECT_EQ(detector.observe(cycle).size(), 1U);
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

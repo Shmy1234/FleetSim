@@ -156,7 +156,7 @@ class SpaceTimeSearch {
   int expansions_{0};
 };
 
-}  // namespace
+}
 
 SearchResult find_path(const SearchWorld& world, const SearchRequest& request,
                        const SearchLimits& limits) {
@@ -173,4 +173,4 @@ SearchResult find_path(const SearchWorld& world, const SearchRequest& request,
   return SpaceTimeSearch(world, request, limits, std::move(distance)).run();
 }
 
-}  // namespace fleetsim
+}

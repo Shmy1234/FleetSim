@@ -45,5 +45,5 @@ TEST(ReservationTable, ParkedCellIsNeverFree) {
   EXPECT_FALSE(table.is_free_from(Cell{1, 1}, 0));
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

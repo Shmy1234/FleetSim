@@ -90,5 +90,5 @@ TEST(PathSearch, PathStartsAtTheRequestedTime) {
   EXPECT_EQ(result.path->size(), 4U);
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

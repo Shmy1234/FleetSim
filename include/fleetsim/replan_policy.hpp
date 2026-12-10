@@ -35,4 +35,4 @@ class LocalRepairPolicy : public ReplanPolicy {
   int radius_;
 };
 
-}  // namespace fleetsim
+}

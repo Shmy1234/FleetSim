@@ -16,5 +16,5 @@ TEST(MetricsJson, ContainsLabelAndCounters) {
   EXPECT_NE(json.find("\"search_expansions\": 1234,"), std::string::npos);
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

@@ -29,4 +29,4 @@ struct FailureProfile {
 std::vector<Failure> generate_failures(const GridMap& map, const FailureProfile& profile,
                                        std::uint64_t seed);
 
-}  // namespace fleetsim
+}

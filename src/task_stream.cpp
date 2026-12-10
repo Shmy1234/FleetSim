@@ -20,4 +20,4 @@ std::optional<Task> TaskStream::arrival(Tick now) {
   return Task{next_id_++, pickup, dropoff};
 }
 
-}  // namespace fleetsim
+}

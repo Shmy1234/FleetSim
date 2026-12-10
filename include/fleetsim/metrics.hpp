@@ -21,4 +21,4 @@ struct Metrics {
 
 std::string to_json(const Metrics& metrics);
 
-}  // namespace fleetsim
+}

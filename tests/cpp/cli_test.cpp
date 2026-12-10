@@ -44,5 +44,5 @@ TEST(CliScenario, RunsTheRequestedNumberOfTicks) {
   EXPECT_EQ(metrics.edge_collisions, 0);
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

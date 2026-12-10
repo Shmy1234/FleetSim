@@ -37,4 +37,4 @@ Fleet make_fleet(const std::vector<Cell>& homes, int robot_count) {
   return fleet;
 }
 
-}  // namespace fleetsim
+}

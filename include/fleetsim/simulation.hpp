@@ -75,4 +75,4 @@ class Simulation {
   Tick now_{0};
 };
 
-}  // namespace fleetsim
+}

@@ -26,5 +26,5 @@ TEST(CollisionChecker, FollowingIsNotACollision) {
   EXPECT_EQ(count, (CollisionCount{0, 0}));
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

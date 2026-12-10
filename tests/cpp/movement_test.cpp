@@ -94,5 +94,5 @@ TEST(Movement, ResolvedMovesNeverCollide) {
             (CollisionCount{0, 0}));
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

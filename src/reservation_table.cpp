@@ -58,4 +58,4 @@ bool ReservationTable::is_free_from(const Cell& cell, Tick time) const {
   return last == last_vertex_time_.end() || last->second < time;
 }
 
-}  // namespace fleetsim
+}

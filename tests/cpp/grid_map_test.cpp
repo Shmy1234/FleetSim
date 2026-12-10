@@ -65,5 +65,5 @@ TEST(GridMapWarehouse, PickCellsTouchAShelf) {
   }
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

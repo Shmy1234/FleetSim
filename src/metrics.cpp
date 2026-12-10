@@ -23,4 +23,4 @@ std::string to_json(const Metrics& metrics) {
   return out.str();
 }
 
-}  // namespace fleetsim
+}

@@ -80,5 +80,5 @@ TEST(PrioritizedPlanner, UnselectedRobotsKeepTheirPlans) {
   EXPECT_FALSE(fleet[0].plan.empty());
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

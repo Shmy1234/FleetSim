@@ -35,4 +35,4 @@ struct SearchResult {
 SearchResult find_path(const SearchWorld& world, const SearchRequest& request,
                        const SearchLimits& limits);
 
-}  // namespace fleetsim
+}

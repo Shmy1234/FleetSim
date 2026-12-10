@@ -31,7 +31,7 @@ bool is_warehouse_shelf(int x, int y, int width, int height) {
   return inside && (x % 4 == 1 || x % 4 == 2) && (y % 5 >= 1 && y % 5 <= 3);
 }
 
-}  // namespace
+}
 
 GridMap::GridMap(int width, int height, std::vector<char> free)
     : width_(width), height_(height), free_(std::move(free)) {}
@@ -116,4 +116,4 @@ std::vector<Cell> GridMap::home_cells() const {
   return free_cells_in_rows(height_ - 1, height_ - 1);
 }
 
-}  // namespace fleetsim
+}

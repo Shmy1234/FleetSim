@@ -32,4 +32,4 @@ class GridMap {
   std::vector<char> free_;
 };
 
-}  // namespace fleetsim
+}

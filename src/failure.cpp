@@ -30,7 +30,7 @@ Failure draw_failure(SeededRng& rng, const std::vector<Cell>& cells,
   return failure;
 }
 
-}  // namespace
+}
 
 std::vector<Failure> generate_failures(const GridMap& map, const FailureProfile& profile,
                                        std::uint64_t seed) {
@@ -48,4 +48,4 @@ std::vector<Failure> generate_failures(const GridMap& map, const FailureProfile&
   return failures;
 }
 
-}  // namespace fleetsim
+}

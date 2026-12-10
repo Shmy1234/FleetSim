@@ -20,4 +20,4 @@ struct PlanningContext {
 int replan_robots(Fleet& fleet, const std::vector<RobotId>& robots,
                   const PlanningContext& context);
 
-}  // namespace fleetsim
+}

@@ -57,5 +57,5 @@ TEST(LocalRepairPolicy, IgnoresIdleRobotsNearTheDisruption) {
   EXPECT_FALSE(contains(selected, 0));
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

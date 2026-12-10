@@ -52,5 +52,5 @@ TEST(FailureSchedule, ZeroCountIsEmpty) {
   EXPECT_TRUE(generate_failures(map, profile_of(0), 1).empty());
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

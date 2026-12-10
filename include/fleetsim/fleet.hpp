@@ -30,4 +30,4 @@ bool is_broken(const Robot& robot, Tick now);
 bool is_slowed(const Robot& robot, Tick now);
 Fleet make_fleet(const std::vector<Cell>& homes, int robot_count);
 
-}  // namespace fleetsim
+}

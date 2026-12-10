@@ -45,7 +45,7 @@ void record_stay(Robot& robot, Tick now) {
   robot.wait_ticks = waiting ? robot.wait_ticks + 1 : 0;
 }
 
-}  // namespace
+}
 
 MoveResolution resolve_moves(const Fleet& fleet, const std::set<Cell>& blocked, Tick now) {
   MoveResolution resolution;
@@ -83,4 +83,4 @@ void apply_moves(Fleet& fleet, const std::vector<Cell>& next_positions, Tick now
   }
 }
 
-}  // namespace fleetsim
+}

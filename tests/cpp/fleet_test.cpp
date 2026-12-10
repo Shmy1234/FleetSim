@@ -41,5 +41,5 @@ TEST(Fleet, BrokenAndSlowedUntilTheirEndTick) {
   EXPECT_FALSE(is_slowed(robot, 4));
 }
 
-}  // namespace
-}  // namespace fleetsim
+}
+}

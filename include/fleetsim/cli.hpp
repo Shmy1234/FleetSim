@@ -22,4 +22,4 @@ std::optional<CliOptions> parse_arguments(const std::vector<std::string>& argume
 std::string usage();
 Metrics run_scenario(const CliOptions& options);
 
-}  // namespace fleetsim
+}

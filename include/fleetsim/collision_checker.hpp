@@ -14,4 +14,4 @@ struct CollisionCount {
 
 CollisionCount count_collisions(const std::vector<Cell>& before, const std::vector<Cell>& after);
 
-}  // namespace fleetsim
+}

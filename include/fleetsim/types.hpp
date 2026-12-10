@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <compare>
 #include <cstdlib>
 
 namespace fleetsim {
@@ -26,4 +27,4 @@ inline int manhattan_distance(const Cell& a, const Cell& b) {
   return std::abs(a.x - b.x) + std::abs(a.y - b.y);
 }
 
-}  // namespace fleetsim
+}

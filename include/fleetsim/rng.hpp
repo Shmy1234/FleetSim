@@ -18,4 +18,4 @@ class SeededRng {
   std::mt19937_64 engine_;
 };
 
-}  // namespace fleetsim
+}

@@ -17,4 +17,4 @@ struct MoveResolution {
 MoveResolution resolve_moves(const Fleet& fleet, const std::set<Cell>& blocked, Tick now);
 void apply_moves(Fleet& fleet, const std::vector<Cell>& next_positions, Tick now);
 
-}  // namespace fleetsim
+}
