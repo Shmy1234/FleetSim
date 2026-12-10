@@ -40,6 +40,7 @@ class Simulation {
   void step();
   void run(Tick ticks);
 
+  const GridMap& map() const noexcept { return map_; }
   const Metrics& metrics() const noexcept { return metrics_; }
   const Fleet& fleet() const noexcept { return fleet_; }
   const std::set<Cell>& blocked_cells() const noexcept { return blocked_; }
