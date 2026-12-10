@@ -9,8 +9,8 @@
 namespace fleetsim {
 namespace {
 
-using testing::position_at;
-using testing::robot_heading_to;
+using test_support::position_at;
+using test_support::robot_heading_to;
 
 int replan_all(Fleet& fleet, const GridMap& map, const std::set<Cell>& blocked) {
   const SearchLimits limits{};

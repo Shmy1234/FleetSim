@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstddef>
+
 #include "fleetsim/fleet.hpp"
 
-namespace fleetsim::testing {
+namespace fleetsim::test_support {
 
 inline Robot robot_heading_to(RobotId id, const Cell& position, const Cell& goal) {
   Robot robot;
@@ -21,4 +23,4 @@ inline Cell position_at(const Robot& robot, std::size_t step) {
   return step <= robot.plan.size() ? robot.plan[step - 1] : robot.plan.back();
 }
 
-}  // namespace fleetsim::testing
+}  // namespace fleetsim::test_support

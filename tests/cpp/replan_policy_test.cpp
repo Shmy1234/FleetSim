@@ -8,7 +8,7 @@
 namespace fleetsim {
 namespace {
 
-using testing::robot_heading_to;
+using test_support::robot_heading_to;
 
 bool contains(const std::vector<RobotId>& ids, RobotId id) {
   return std::find(ids.begin(), ids.end(), id) != ids.end();
