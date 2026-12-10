@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     root: ".",
     environment: "jsdom",
+    setupFiles: ["web/src/test-setup.ts"],
     include: ["web/src/**/*.test.ts", "web/src/**/*.test.tsx"],
   },
 });

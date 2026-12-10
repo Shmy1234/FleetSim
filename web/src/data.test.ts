@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DataError, MissingDataError, fetchJson, parseBench, parseManifest, parseTrace } from "./data";
+import {
+  DataError,
+  MissingDataError,
+  fetchJson,
+  parseBench,
+  parseManifest,
+  parseTrace,
+} from "./data";
 import { benchFixture, manifestFixture, traceFixture } from "./fixtures";
 
 describe("parseTrace", () => {
