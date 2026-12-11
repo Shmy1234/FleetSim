@@ -1,41 +1,48 @@
-# PROGRESS (rewrite each session; newest state only; under 60 lines)
+# PROGRESS
 
 ## Current goal
-v0.1 base version on branch `agent/v01-base`: draft spec plus the core C++ workflow, awaiting owner review.
 
-## Done (written, NOT verified locally)
-- `docs/spec.md` (Status: draft, pending owner approval) and `docs/architecture.md`.
-- C++20 core library `fleetsim_core`: grid map and generated warehouse fixture, seeded task stream, seeded failure schedule (breakdown, blocked aisle, slowed robot), space-time reservation table and A*, prioritized planner, global and local-repair replan policies, conflict-free move resolution, independent collision checker, wait-for-cycle deadlock detector, simulation loop, JSON metrics.
-- `fleetsim_cli`: runs the warehouse scenario and prints simulated metrics; exits 3 on any collision.
-- GoogleTest suites in `tests/cpp/` (one per module) and a CTest end-to-end run of the CLI.
+Finish and polish the existing work on `agent/v01-base`; the spec is still draft and acceptance tests await owner approval.
 
-## Not verified
-- No C++ compiler, CMake or Emscripten on the build machine: nothing has been compiled or run. CI on Linux is the first compile; expect a fix-up commit.
-- `./verify --fast` locally: docs and hygiene ok; cmake-build and cmake-tests fail with "cmake: command not found". `guard.py diff` and `guard.py commits` ok against `main`.
-- No metric value has been measured; every number the CLI prints is simulated and unmeasured so far.
+## Works and changed this run
 
-## How to run (Linux, devcontainer or CI)
-- `./verify --fast` builds with CMake and runs CTest.
-- `build/fleetsim_cli --planner local --robots 6 --ticks 300 --seed 7 --failures 6`
+- Existing C++ engine, CLI, replay trace writer and paired benchmark runner are present; native execution is still unverified.
+- React replay has clearer simulated-data labels, bounded playback controls, active/scheduled/ended failure states and a completion chart.
+- Dashboard typography, spacing and mobile layout are updated; the comparison table scrolls inside its panel.
+- Missing data has generation instructions; corrupt data has a retry action. Slow or failed optional benchmarks no longer block replay.
+- `node tools/demo.mjs` builds both native programs, stages seeded outputs, publishes the library after native success and opens Vite on loopback.
+- Shell and PowerShell demo wrappers share the Node runner; Windows no longer requires Bash for the demo.
+- `node tools/report.mjs web/public/data/bench.json` prints labeled Markdown summaries and rejects incomplete seed pairs.
+- README explains the recruiter workflow, architecture, reproducibility and current limitations without invented native results.
 
-## Next (max 5, ordered)
-1. Get CI green on the PR (first compile), then owner reviews and approves the spec.
-2. Owner writes acceptance tests (names proposed in the spec).
-3. Rolling-horizon CBS planner and paired local-versus-global comparison over seeds.
-4. Emscripten WASM build and the Vite + React canvas view with failure controls.
-5. Recovery-time metric once its definition is decided.
+## Measured verification
 
-## Decisions made
-- Robots move only when the move is conflict-free (execution-time safety); the checker verifies independently.
-- Randomness through `SeededRng` (Mersenne Twister, modulo draws) so runs do not depend on library distributions.
-- CMake globs `src/*.cpp` and `tests/cpp/*.cpp`; `app/main.cpp` is the CLI entry point.
+- Initial working tree was clean. Initial web suite: 23 tests passed.
+- Current web suite: 34 tests passed across 7 files; regression tests were observed failing before their fixes.
+- TypeScript typecheck, web formatting and Vite production build pass.
+- Additional Prettier checks for new tools and documentation pass; `git diff --check` passes.
+- Node, shell and PowerShell demo help commands run successfully. Native demo generation exits clearly when CMake is missing.
+- Commit-plan coverage, protected-path audit and a basic changed-file Unicode scan pass; these do not replace the Python guard.
 
-## Gotchas / do not
-- `AGENTS.md` is protected: the code layout above still needs to be recorded there by the owner.
-- `FLEETSIM_WERROR` is off until the first CI compile is clean.
+## Blocked or unverified
 
-## How to verify
-`./verify --fast`
+- `./verify --fast` cannot execute directly in PowerShell. `bash ./verify --fast` runs but remains red solely for missing Python, CMake and CTest.
+- Verification logs: `artifacts/verify/20261211T000207Z/`; format, types and web tests pass; lint is skipped because no lint script exists.
+- Documentation/hygiene guards, C++ compilation, CTest, native benchmarks and complete demo generation require the reference devcontainer.
+- Browser access host is unavailable: screenshots, canvas pixels, responsive layout, keyboard browser flows and accessibility audits are unverified.
+- No native simulation outputs or measured native performance numbers were produced here. Web tests use synthetic fixtures.
+- Independent verification and owner acceptance tests remain pending; no tests were disabled or weakened.
 
-## Open questions for human
-- Benchmark maps and failure mixes; WASM hosting; recovery-time definition; CBS versus prioritized planning.
+## Next
+
+1. Run `./verify --fast` in the devcontainer and fix any native failures.
+2. Run `node tools/demo.mjs`, inspect desktop/mobile views and audit accessibility.
+3. Run the report command, review the paired native results and capture a real screenshot for README.
+4. Obtain spec approval and owner acceptance tests before extending the simulation.
+5. Decide recovery-time semantics, rolling-horizon CBS and live WASM/failure-injection scope.
+
+## Handoff
+
+- Current branch preserved; no commits, pushes, PRs or factory writes were attempted.
+- `COMMIT_PLAN.txt` records ordered logical changes and every edited/new file; it is locally ignored by the pre-existing `.git/info/exclude` rule.
+- Protected paths and dependency manifests were left unchanged. Generated artifacts, build output and dependency folders stay ignored.
