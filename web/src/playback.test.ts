@@ -8,6 +8,16 @@ describe("playbackReducer", () => {
     expect(loaded).toMatchObject({ tick: 0, lastTick: 3, playing: false });
   });
 
+  it("loads with a clamped initial tick and valid speed", () => {
+    const restored = playbackReducer(initialPlayback, {
+      type: "load",
+      lastTick: 3,
+      initialTick: 10,
+      initialSpeed: 16,
+    });
+    expect(restored).toEqual({ tick: 3, lastTick: 3, playing: false, speed: 16 });
+  });
+
   it("advances only while playing and stops at the end", () => {
     expect(playbackReducer(loaded, { type: "advance" }).tick).toBe(0);
     let state = playbackReducer(loaded, { type: "toggle" });
@@ -25,5 +35,22 @@ describe("playbackReducer", () => {
   it("clamps seeks and steps", () => {
     expect(playbackReducer(loaded, { type: "seek", tick: 99 }).tick).toBe(3);
     expect(playbackReducer(loaded, { type: "step", delta: -1 }).tick).toBe(0);
+  });
+
+  it("jumps cleanly to start and end while pausing playback", () => {
+    const playing = playbackReducer(loaded, { type: "toggle" });
+    const atEnd = playbackReducer(playing, { type: "jumpEnd" });
+    expect(atEnd).toMatchObject({ tick: 3, playing: false });
+    const atStart = playbackReducer(atEnd, { type: "jumpStart" });
+    expect(atStart).toMatchObject({ tick: 0, playing: false });
+  });
+
+  it("stays paused when toggling a single-frame trace", () => {
+    const single = playbackReducer(initialPlayback, { type: "load", lastTick: 0 });
+    expect(playbackReducer(single, { type: "toggle" })).toMatchObject({
+      tick: 0,
+      lastTick: 0,
+      playing: false,
+    });
   });
 });
