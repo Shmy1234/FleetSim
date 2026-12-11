@@ -87,11 +87,72 @@
   background: var(--neutral-1);
   display: block;
 }
-.scrubber {
+.controls-stack {
+  display: grid;
+  gap: var(--space-2);
+}
+.scrubber-wrap {
   flex: 1;
-  min-width: 120px;
+  min-width: 140px;
+  display: grid;
+  gap: 2px;
+}
+.scrubber {
+  width: 100%;
   min-height: 28px;
+  margin: 0;
   accent-color: var(--accent);
+}
+.failure-markers {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--neutral-2);
+  border: 1px solid var(--neutral-3);
+  overflow: hidden;
+}
+.failure-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-height: 0;
+  min-width: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--danger);
+  opacity: 0.45;
+  cursor: pointer;
+}
+.failure-marker.slowed {
+  background: var(--warning);
+}
+.failure-marker.active {
+  opacity: 1;
+}
+.failure-marker.ended {
+  opacity: 0.28;
+}
+.failure-marker:hover,
+.failure-marker:focus-visible {
+  opacity: 1;
+}
+.speed-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.shortcut-hints {
+  font-size: 11px;
+}
+.shortcut-hints kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid var(--neutral-4);
+  border-radius: 4px;
+  background: var(--neutral-2);
+  color: var(--neutral-8);
 }
 .tick {
   color: var(--neutral-6);
