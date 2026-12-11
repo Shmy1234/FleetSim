@@ -9,6 +9,7 @@ export type PlaybackAction =
   | { type: "load"; lastTick: number; initialTick?: number; initialSpeed?: number }
   | { type: "toggle" }
   | { type: "advance" }
+  | { type: "pause" }
   | { type: "seek"; tick: number }
   | { type: "step"; delta: number }
   | { type: "jumpStart" }
@@ -49,6 +50,8 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       const restart = !state.playing && state.tick >= state.lastTick;
       return { ...state, playing: !state.playing, tick: restart ? 0 : state.tick };
     }
+    case "pause":
+      return { ...state, playing: false };
     case "advance": {
       if (!state.playing) {
         return state;

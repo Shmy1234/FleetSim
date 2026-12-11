@@ -53,4 +53,14 @@ describe("playbackReducer", () => {
       playing: false,
     });
   });
+
+  it("pauses active playback without altering the current tick", () => {
+    const playing = playbackReducer(playbackReducer(loaded, { type: "seek", tick: 2 }), {
+      type: "toggle",
+    });
+    expect(playbackReducer(playing, { type: "pause" })).toMatchObject({
+      tick: 2,
+      playing: false,
+    });
+  });
 });
