@@ -35,6 +35,8 @@ export function ProgressChart({
   const innerWidth = WIDTH - PAD.left - PAD.right;
   const innerHeight = HEIGHT - PAD.top - PAD.bottom;
   const xAt = (at: number) => PAD.left + (Math.min(Math.max(at, 0), last) / last) * innerWidth;
+  const currentValue = values[Math.min(Math.max(tick, 0), values.length - 1)] ?? 0;
+  const currentY = PAD.top + innerHeight - (currentValue / Math.max(maxValue, 1)) * innerHeight;
 
   return (
     <figure className="panel chart-panel">
@@ -46,7 +48,7 @@ export function ProgressChart({
         className="chart"
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={`Simulated tasks completed rises to ${values[values.length - 1] ?? 0} by tick ${last}`}
+        aria-label={`Simulated tasks completed rises to ${values[values.length - 1] ?? 0} by tick ${last}; ${currentValue} completed at tick ${tick}`}
       >
         <line
           x1={PAD.left}
@@ -104,6 +106,7 @@ export function ProgressChart({
           stroke={activePalette.muted}
           strokeWidth={1.5}
         />
+        <circle cx={xAt(tick)} cy={currentY} r={3.5} fill={activePalette.accent} />
         <text x={PAD.left - 6} y={PAD.top + 4} textAnchor="end">
           {maxValue}
         </text>
@@ -118,8 +121,8 @@ export function ProgressChart({
         </text>
       </svg>
       <figcaption className="caption">
-        Simulated. Dashed vertical lines mark scheduled failure starts; the solid marker tracks the
-        current tick.
+        Simulated. Tick {tick}: {currentValue} completed. Dashed vertical lines mark scheduled
+        failure starts; the solid marker tracks the current tick.
       </figcaption>
     </figure>
   );

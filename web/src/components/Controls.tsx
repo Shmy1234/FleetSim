@@ -1,6 +1,7 @@
 import type { Dispatch } from "react";
 import type { FailureEvent } from "../data";
 import { SPEEDS, type PlaybackAction, type PlaybackState } from "../playback";
+import { failureStatus } from "./MetricsPanel";
 
 const KIND_LABELS: Record<FailureEvent["kind"], string> = {
   breakdown: "breakdown",
@@ -8,11 +9,37 @@ const KIND_LABELS: Record<FailureEvent["kind"], string> = {
   slowed: "slowed robot",
 };
 
-function markerStatus(failure: FailureEvent, tick: number): "active" | "scheduled" | "ended" {
-  if (tick >= failure.start && tick < failure.start + failure.duration) {
-    return "active";
+const LANE_HEIGHT = 24;
+const LANE_GAP = 2;
+const MIN_SLOT_PERCENT = 9.5;
+
+function layoutFailureMarkers(failures: readonly FailureEvent[], lastTick: number) {
+  const indexed = failures.map((failure, index) => {
+    const start = Math.min(Math.max(failure.start, 0), lastTick);
+    const end = Math.min(start + Math.max(failure.duration, 1), lastTick);
+    const left = (start / lastTick) * 100;
+    const width = ((end - start) / lastTick) * 100;
+    const slotLeft = Math.min(left, 100 - MIN_SLOT_PERCENT);
+    const slotRight = Math.min(100, Math.max(slotLeft + width, slotLeft + MIN_SLOT_PERCENT));
+    return { failure, index, left, width, slotLeft, slotRight };
+  });
+  const ordered = [...indexed].sort((a, b) => a.slotLeft - b.slotLeft || a.index - b.index);
+  const laneEnds: number[] = [];
+  const laneByIndex = new Map<number, number>();
+  for (const item of ordered) {
+    let lane = laneEnds.findIndex((laneEnd) => item.slotLeft >= laneEnd + 0.5);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(item.slotRight);
+    } else {
+      laneEnds[lane] = item.slotRight;
+    }
+    laneByIndex.set(item.index, lane);
   }
-  return tick < failure.start ? "scheduled" : "ended";
+  return {
+    lanes: Math.max(laneEnds.length, 1),
+    items: indexed.map((item) => ({ ...item, lane: laneByIndex.get(item.index) ?? 0 })),
+  };
 }
 
 function FailureMarkers({
@@ -26,26 +53,29 @@ function FailureMarkers({
   lastTick: number;
   onSeek: (target: number) => void;
 }) {
-  if (failures.length === 0 || lastTick <= 0) {
-    return null;
-  }
+  if (failures.length === 0 || lastTick <= 0) return null;
+  const { lanes, items } = layoutFailureMarkers(failures, lastTick);
+  const trackHeight = lanes * LANE_HEIGHT + Math.max(lanes - 1, 0) * LANE_GAP + 6;
   return (
-    <div className="failure-markers" role="group" aria-label="Failure timeline markers">
-      {failures.map((failure, index) => {
-        const start = Math.min(Math.max(failure.start, 0), lastTick);
-        const end = Math.min(start + Math.max(failure.duration, 1), lastTick);
-        const left = (start / lastTick) * 100;
-        const width = Math.max(((end - start) / lastTick) * 100, 1.5);
-        const status = markerStatus(failure, tick);
+    <div
+      className="failure-markers"
+      role="group"
+      aria-label="Failure timeline markers"
+      style={{ height: `${trackHeight}px` }}
+    >
+      {items.map(({ failure, index, left, width, lane }) => {
+        const status = failureStatus(failure, tick);
         const label = `Jump to ${KIND_LABELS[failure.kind]} failure at tick ${failure.start} (${status})`;
+        const top = lane * (LANE_HEIGHT + LANE_GAP) + 2;
         return (
           <button
             key={index}
             type="button"
             className={`failure-marker ${failure.kind} ${status}`}
             style={{
-              left: `${left.toFixed(2)}%`,
-              width: `${Math.min(width, 100 - left).toFixed(2)}%`,
+              left: `min(${left}%, calc(100% - 24px))`,
+              width: `max(${width}%, 24px)`,
+              top: `${top}px`,
             }}
             aria-label={label}
             title={label}
@@ -53,6 +83,61 @@ function FailureMarkers({
           />
         );
       })}
+    </div>
+  );
+}
+
+function TransportButtons({
+  state,
+  dispatch,
+}: {
+  state: PlaybackState;
+  dispatch: Dispatch<PlaybackAction>;
+}) {
+  return (
+    <div className="transport-buttons">
+      <button
+        type="button"
+        className="button primary"
+        aria-keyshortcuts="Space"
+        disabled={state.lastTick === 0}
+        onClick={() => dispatch({ type: "toggle" })}
+      >
+        <span className={state.playing ? "play-icon pause" : "play-icon"} aria-hidden="true" />
+        {state.playing ? "Pause" : state.tick === state.lastTick ? "Replay" : "Play"}
+      </button>
+      <button
+        type="button"
+        className="button icon-button"
+        aria-label="Step back"
+        title="Step back"
+        aria-keyshortcuts="ArrowLeft"
+        disabled={state.tick === 0}
+        onClick={() => dispatch({ type: "step", delta: -1 })}
+      >
+        <span className="step-icon back" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="button icon-button"
+        aria-label="Step forward"
+        title="Step forward"
+        aria-keyshortcuts="ArrowRight"
+        disabled={state.tick === state.lastTick}
+        onClick={() => dispatch({ type: "step", delta: 1 })}
+      >
+        <span className="step-icon" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="button icon-button reset-button"
+        aria-label="Reset playback"
+        title="Reset playback"
+        aria-keyshortcuts="Home"
+        onClick={() => dispatch({ type: "jumpStart" })}
+      >
+        <span aria-hidden="true">↺</span>
+      </button>
     </div>
   );
 }
@@ -67,58 +152,11 @@ export function Controls({
   failures?: readonly FailureEvent[];
 }) {
   return (
-    <div className="controls-stack">
-      <div className="toolbar playback" role="group" aria-label="Playback">
-        <button
-          type="button"
-          className="button primary"
-          aria-keyshortcuts="Space"
-          disabled={state.lastTick === 0}
-          onClick={() => dispatch({ type: "toggle" })}
-        >
-          {state.playing ? "Pause" : state.tick === state.lastTick ? "Replay" : "Play"}
-        </button>
-        <button
-          type="button"
-          className="button"
-          aria-label="Step back"
-          aria-keyshortcuts="ArrowLeft"
-          disabled={state.tick === 0}
-          onClick={() => dispatch({ type: "step", delta: -1 })}
-        >
-          ◀
-        </button>
-        <button
-          type="button"
-          className="button"
-          aria-label="Step forward"
-          aria-keyshortcuts="ArrowRight"
-          disabled={state.tick === state.lastTick}
-          onClick={() => dispatch({ type: "step", delta: 1 })}
-        >
-          ▶
-        </button>
-        <div className="scrubber-wrap">
-          <input
-            className="scrubber"
-            type="range"
-            min={0}
-            max={state.lastTick}
-            value={state.tick}
-            aria-label="Simulation tick"
-            aria-valuetext={`Tick ${state.tick} of ${state.lastTick}`}
-            disabled={state.lastTick === 0}
-            onChange={(event) => dispatch({ type: "seek", tick: Number(event.target.value) })}
-          />
-          <FailureMarkers
-            failures={failures}
-            tick={state.tick}
-            lastTick={state.lastTick}
-            onSeek={(target) => dispatch({ type: "seek", tick: target })}
-          />
-        </div>
-        <span className="tick" aria-live="off">
-          tick {state.tick} / {state.lastTick}
+    <div className="controls-stack" role="group" aria-label="Playback">
+      <div className="toolbar playback">
+        <TransportButtons state={state} dispatch={dispatch} />
+        <span className="tick">
+          Tick <strong>{state.tick}</strong> / {state.lastTick}
         </span>
         <div className="speed-group" role="group" aria-label="Playback speed">
           {SPEEDS.map((speed) => (
@@ -135,9 +173,31 @@ export function Controls({
           ))}
         </div>
       </div>
+      <div className="scrubber-wrap">
+        <label className="visually-hidden" htmlFor="simulation-tick">
+          Simulation tick
+        </label>
+        <input
+          id="simulation-tick"
+          className="scrubber"
+          type="range"
+          min={0}
+          max={state.lastTick}
+          value={state.tick}
+          aria-valuetext={`Tick ${state.tick} of ${state.lastTick}`}
+          disabled={state.lastTick === 0}
+          onChange={(event) => dispatch({ type: "seek", tick: Number(event.target.value) })}
+        />
+        <FailureMarkers
+          failures={failures}
+          tick={state.tick}
+          lastTick={state.lastTick}
+          onSeek={(tick) => dispatch({ type: "seek", tick })}
+        />
+      </div>
       <p className="caption shortcut-hints">
-        Shortcuts: <kbd>Space</kbd> play/pause · <kbd>←</kbd>/<kbd>→</kbd> step · <kbd>Home</kbd>/
-        <kbd>End</kbd> jump
+        <kbd>Space</kbd> play/pause <span>·</span> <kbd>←</kbd>/<kbd>→</kbd> step <span>·</span>{" "}
+        <kbd>Home</kbd>/<kbd>End</kbd> jump
       </p>
     </div>
   );
