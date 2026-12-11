@@ -2,47 +2,52 @@
 
 ## Current goal
 
-Finish and polish the existing work on `agent/v01-base`; the spec is still draft and acceptance tests await owner approval.
+Complete the v2 polish pass on `agent/v2-polish`: dark/light replay visualizer polish, keyboard playback, failure timeline markers, URL deep-link state, responsive desktop/mobile layouts, hardened Node tools with thorough unit tests, and real rendered screenshots in `README.md`.
 
 ## Works and changed this run
 
-- Existing C++ engine, CLI, replay trace writer and paired benchmark runner are present; native execution is still unverified.
-- React replay has clearer simulated-data labels, bounded playback controls, active/scheduled/ended failure states and a completion chart.
-- Dashboard typography, spacing and mobile layout are updated; the comparison table scrolls inside its panel.
-- Missing data has generation instructions; corrupt data has a retry action. Slow or failed optional benchmarks no longer block replay.
-- `node tools/demo.mjs` builds both native programs, stages seeded outputs, publishes the library after native success and opens Vite on loopback.
-- Shell and PowerShell demo wrappers share the Node runner; Windows no longer requires Bash for the demo.
-- `node tools/report.mjs web/public/data/bench.json` prints labeled Markdown summaries and rejects incomplete seed pairs.
-- README explains the recruiter workflow, architecture, reproducibility and current limitations without invented native results.
+- Added dark and light theme palettes (`web/src/palette.ts`) and WCAG AA CSS variable sets (`web/src/styles.css`), plus a header theme toggle that updates `document.documentElement.dataset.theme` and syncs the warehouse canvas, legend, and completion chart.
+- Added pure URL deep-link state parsing and serialization (`web/src/urlState.ts`) supporting `?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>` with safe clamping and fallback.
+- Extended the playback reducer (`web/src/playback.ts`) with initial tick/speed restoration and `jumpStart`/`jumpEnd` boundary actions, and added a keyboard shortcut handler (`web/src/keyboard.ts`) for `Space`, `ArrowLeft`, `ArrowRight`, `Home`, and `End` while ignoring form controls and modifier chords.
+- Added clickable failure timeline markers beneath the playback scrubber (`web/src/components/Controls.tsx`) and upgraded the failure schedule (`web/src/components/MetricsPanel.tsx`) with distinct `Scheduled`, `Active`, and `Ended` states, `aria-current="step"`, and click-to-seek behavior.
+- Tightened desktop (1280px) and mobile (375px) responsive layouts (`web/src/dashboard.css`, `web/src/components/BenchmarkPanel.tsx`), adding a skip link, sticky comparison table metric column inside `.table-scroll`, accessible table captions and row headers, and zero horizontal page overflow.
+- Expanded Vitest coverage from 34 tests across 7 files to 80 tests across 11 files, covering palette contrast ratios, URL deep-linking, playback boundaries, keyboard shortcuts, failure states, theme toggling, error/corrupt/empty recovery, responsive layout classes, accessibility attributes, and data schema edge cases.
+- Hardened `tools/demo.mjs` and `tools/report.mjs` with CLI flag validation, actionable missing-binary path guidance, staged trace and paired-seed benchmark validation before publishing, deterministic Markdown sorting, and strict scenario metadata checks, backed by 20 Node unit and CLI subprocess tests (`tools/demo.test.ts`, `tools/report.test.ts`).
+- Captured real headless Chrome screenshots of the production `vite preview` build in dark desktop (`1280x1080`), light desktop (`1280x1080`), and mobile (`375x812`) viewports into `docs/images/` using a synthetic 16x11 preview trace (no native timings shown) and updated `README.md`.
 
 ## Measured verification
 
-- Initial working tree was clean. Initial web suite: 23 tests passed.
-- Current web suite: 34 tests passed across 7 files; regression tests were observed failing before their fixes.
-- TypeScript typecheck, web formatting and Vite production build pass.
-- Additional Prettier checks for new tools and documentation pass; `git diff --check` passes.
-- Node, shell and PowerShell demo help commands run successfully. Native demo generation exits clearly when CMake is missing.
-- Commit-plan coverage, protected-path audit and a basic changed-file Unicode scan pass; these do not replace the Python guard.
+- `npm run format:check` (`prettier --check web`) and `npx prettier --check tools README.md PROGRESS.md`: passed.
+- `npm run typecheck` (`tsc --noEmit`): passed with 0 errors.
+- `npm test` (`vitest run`): 80 passed across 11 test files (up from 34 tests across 7 files).
+- `npm run build` (`vite build`): passed (`dist/index.html`, `dist/assets/index-*.css`, `dist/assets/index-*.js`).
+- `git diff --check origin/main`: passed with no whitespace errors.
+- Headless Chrome (`C:/Program Files/Google/Chrome/Application/chrome.exe`) against `vite preview` verified zero horizontal overflow (`scrollWidth === innerWidth`):
+  - Desktop dark (1280px): `innerWidth: 1280`, `scrollWidth: 1280`.
+  - Desktop light (1280px): `innerWidth: 1280`, `scrollWidth: 1280`.
+  - Mobile dark (375px): `innerWidth: 375`, `scrollWidth: 375`.
+  - Desktop with comparison table (1280px): `innerWidth: 1280`, `scrollWidth: 1280`, `.table-scroll` `1164 / 1164`.
+  - Mobile with comparison table (375px): `innerWidth: 375`, `scrollWidth: 375`, `.table-scroll` scrolls internally (`307` viewport / `592` table width).
+- Local guard-mirror audit across all changed files and commits confirmed zero comments, zero `//` in code strings, zero AI attribution, zero invisible/homoglyph Unicode characters, zero skipped tests, and zero protected paths modified.
 
 ## Blocked or unverified
 
-- `./verify --fast` cannot execute directly in PowerShell. `bash ./verify --fast` runs but remains red solely for missing Python, CMake and CTest.
-- Verification logs: `artifacts/verify/20261211T000207Z/`; format, types and web tests pass; lint is skipped because no lint script exists.
-- Documentation/hygiene guards, C++ compilation, CTest, native benchmarks and complete demo generation require the reference devcontainer.
-- Browser access host is unavailable: screenshots, canvas pixels, responsive layout, keyboard browser flows and accessibility audits are unverified.
-- No native simulation outputs or measured native performance numbers were produced here. Web tests use synthetic fixtures.
-- Independent verification and owner acceptance tests remain pending; no tests were disabled or weakened.
+- `./verify --fast` and `./verify --full` native and Python steps could not run locally because `cmake`, `ctest`, `python`, and a C++20 compiler are not installed on this Windows host.
+- Skipped local checks (run in GitHub Linux CI / devcontainer):
+  - `scripts/guard.py` (`docs`, `hygiene`, `diff`, `commits`) via Python 3.
+  - CMake configure/build of `fleetsim_core`, `fleetsim_cli`, `fleetsim_bench`, and C++ test targets.
+  - `ctest` C++ unit test suite.
+  - End-to-end native `node tools/demo.mjs --no-serve` trace and paired benchmark generation.
+- No native simulation outputs or measured native wall-clock timings were generated on this machine; README screenshots use a synthetic 16x11 preview trace with `bench: null` and are explicitly labeled as simulated preview captures.
+- Automated axe-core accessibility audits, manual screen-reader walkthroughs, and owner acceptance tests remain pending.
 
 ## Next
 
-1. Run `./verify --fast` in the devcontainer and fix any native failures.
-2. Run `node tools/demo.mjs`, inspect desktop/mobile views and audit accessibility.
-3. Run the report command, review the paired native results and capture a real screenshot for README.
-4. Obtain spec approval and owner acceptance tests before extending the simulation.
-5. Decide recovery-time semantics, rolling-horizon CBS and live WASM/failure-injection scope.
+1. Open a PR from `agent/v2-polish` and confirm GitHub Linux CI passes `./verify --full` (Python guard, CMake build, CTest, and Node checks).
+2. Run `node tools/demo.mjs --no-serve` and `node tools/report.mjs web/public/data/bench.json` in the devcontainer to inspect real paired native results.
+3. Obtain owner approval on `docs/spec.md` and acceptance tests before extending the simulation core or adding WASM live execution.
 
 ## Handoff
 
-- Current branch preserved; no commits, pushes, PRs or factory writes were attempted.
-- `COMMIT_PLAN.txt` records ordered logical changes and every edited/new file; it is locally ignored by the pre-existing `.git/info/exclude` rule.
-- Protected paths and dependency manifests were left unchanged. Generated artifacts, build output and dependency folders stay ignored.
+- Branch `agent/v2-polish` holds 18 atomic commits on top of `origin/main` (`0b6554c`); no pushes, merges, or protected-path edits were performed.
+- Generated `dist/` and temporary preview artifacts remain untracked/ignored; working tree is clean.
