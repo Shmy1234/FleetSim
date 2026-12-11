@@ -1,110 +1,12 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { Fetcher, Trace, TraceEntry } from "./data";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Fetcher, TraceEntry } from "./data";
 import { BenchmarkPanel } from "./components/BenchmarkPanel";
-import { Controls } from "./components/Controls";
-import { GridCanvas } from "./components/GridCanvas";
-import { Legend } from "./components/Legend";
-import { MetricsPanel } from "./components/MetricsPanel";
-import { ProgressChart } from "./components/ProgressChart";
+import { Replay } from "./components/Replay";
 import { EmptyView, ErrorView, LoadingView } from "./components/StatusViews";
-import { playbackActionFromKey } from "./keyboard";
 import type { Theme } from "./palette";
-import { initialPlayback, playbackReducer } from "./playback";
+import { initialPlayback } from "./playback";
 import { buildUrlSearch, parseUrlState } from "./urlState";
 import { useLibrary, useTrace } from "./useSimulationData";
-
-const FRAME_MS = 160;
-
-interface PlayerProps {
-  trace: Trace;
-  theme: Theme;
-  initialTick: number;
-  initialSpeed: number;
-  onSync: (tick: number, speed: number) => void;
-}
-
-function Player({ trace, theme, initialTick, initialSpeed, onSync }: PlayerProps) {
-  const [playback, dispatch] = useReducer(playbackReducer, {
-    ...initialPlayback,
-    tick: Math.min(Math.max(initialTick, 0), Math.max(trace.frames.length - 1, 0)),
-    lastTick: Math.max(trace.frames.length - 1, 0),
-    speed: initialSpeed,
-  });
-
-  useEffect(() => {
-    dispatch({
-      type: "load",
-      lastTick: trace.frames.length - 1,
-      initialTick,
-      initialSpeed,
-    });
-  }, [trace, initialTick, initialSpeed]);
-
-  useEffect(() => {
-    if (!playback.playing) {
-      return;
-    }
-    const handle = window.setInterval(
-      () => dispatch({ type: "advance" }),
-      FRAME_MS / playback.speed,
-    );
-    return () => window.clearInterval(handle);
-  }, [playback.playing, playback.speed]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const action = playbackActionFromKey(event);
-      if (action === null) {
-        return;
-      }
-      event.preventDefault();
-      dispatch(action);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    if (!playback.playing) {
-      onSync(playback.tick, playback.speed);
-    }
-  }, [playback.playing, playback.tick, playback.speed, onSync]);
-
-  const frame = trace.frames[playback.tick] ?? trace.frames[0];
-  if (frame === undefined) {
-    return null;
-  }
-  return (
-    <>
-      <section className="panel" aria-labelledby="sim-title">
-        <div className="panel-heading">
-          <div>
-            <p className="eyebrow">Warehouse replay</p>
-            <h2 id="sim-title">
-              {trace.planner === "local" ? "Local repair" : "Global replanning"}
-            </h2>
-          </div>
-          <span className="chip simulated">Simulated · seed {trace.seed}</span>
-        </div>
-        <p className="caption">
-          {frame.robots.length} robots · {trace.width} × {trace.height} cells · dashed lines point
-          to goals, not planned routes
-        </p>
-        <GridCanvas trace={trace} frame={frame} theme={theme} />
-        <Controls state={playback} dispatch={dispatch} failures={trace.failures} />
-        <Legend theme={theme} />
-      </section>
-      <MetricsPanel
-        trace={trace}
-        frame={frame}
-        onSeek={(tick) => dispatch({ type: "seek", tick })}
-      />
-      <div className="layout-full">
-        <ProgressChart trace={trace} tick={playback.tick} theme={theme} />
-      </div>
-    </>
-  );
-}
 
 function TracePicker({
   entries,
@@ -116,13 +18,9 @@ function TracePicker({
   onSelect: (id: string) => void;
 }) {
   return (
-    <label className="toolbar run-picker">
+    <label className="run-picker">
       <span className="caption">Compare a run</span>
-      <select
-        aria-label="Compare a run"
-        value={selected}
-        onChange={(event) => onSelect(event.target.value)}
-      >
+      <select value={selected} onChange={(event) => onSelect(event.target.value)}>
         {entries.map((entry) => (
           <option key={entry.id} value={entry.id}>
             {entry.planner === "local" ? "Local repair" : "Global replanning"} · seed {entry.seed}
@@ -134,42 +32,80 @@ function TracePicker({
 }
 
 function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+  const light = theme === "light";
   return (
     <button
       type="button"
       className="button theme-toggle"
-      aria-pressed={theme === "light"}
-      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      aria-pressed={light}
+      aria-label={light ? "Switch to dark theme" : "Switch to light theme"}
       onClick={onToggle}
     >
-      {theme === "dark" ? "Light mode" : "Dark mode"}
+      <span className={light ? "theme-icon moon" : "theme-icon sun"} aria-hidden="true" />
+      {light ? "Dark theme" : "Light theme"}
     </button>
   );
 }
 
+function useSystemTheme(): Theme {
+  const query = "(prefers-color-scheme: light)";
+  const [theme, setTheme] = useState<Theme>(() =>
+    window.matchMedia?.(query).matches ? "light" : "dark",
+  );
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return;
+    const update = () => setTheme(media.matches ? "light" : "dark");
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return theme;
+}
+
 function replaceUrlQuery(search: string) {
-  const next = `${window.location.pathname}${search}${window.location.hash}`;
-  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  if (next !== current) {
-    window.history.replaceState(null, "", next);
-  }
+  const { pathname, hash, search: current } = window.location;
+  if (search !== current) window.history.replaceState(null, "", `${pathname}${search}${hash}`);
+}
+
+function Methods() {
+  return (
+    <section id="methodology" className="methods" aria-labelledby="methods-title" tabIndex={-1}>
+      <h2 id="methods-title">Methodology</h2>
+      <div>
+        <p>
+          The C++ engine seeds tasks and failures, records discrete grid steps, and checks for cell
+          and edge collisions independently of the planner. A wait-cycle detector records deadlocks.
+        </p>
+        <p>
+          Paired native runs use the same seeds for both planners. Replay counters are simulated.
+          Wall time, when available, is measured by the native runner.
+        </p>
+        <p>
+          Generate traces locally with <code>node tools/demo.mjs</code>.
+        </p>
+      </div>
+    </section>
+  );
 }
 
 export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearch?: string }) {
-  const initialRef = useRef(parseUrlState(initialSearch ?? window.location.search));
+  const initial = useRef(parseUrlState(initialSearch ?? window.location.search)).current;
   const [attempt, setAttempt] = useState(0);
-  const retry = () => setAttempt((value) => value + 1);
+  const targetRef = useRef<HTMLElement>(null);
+  const retry = () => {
+    targetRef.current?.focus();
+    setAttempt((value) => value + 1);
+  };
   const library = useLibrary(fetcher, attempt);
-  const [theme, setTheme] = useState<Theme>(initialRef.current.theme ?? "dark");
-  const [selected, setSelected] = useState<string | null>(initialRef.current.run);
+  const systemTheme = useSystemTheme();
+  const [themeOverride, setThemeOverride] = useState(initial.theme);
+  const theme = themeOverride ?? systemTheme;
+  const [selected, setSelected] = useState(initial.run);
   const [playerInit, setPlayerInit] = useState({
-    tick: initialRef.current.tick ?? 0,
-    speed: initialRef.current.speed ?? initialPlayback.speed,
+    tick: initial.tick ?? 0,
+    speed: initial.speed ?? initialPlayback.speed,
   });
-  const [syncedPlayback, setSyncedPlayback] = useState({
-    tick: initialRef.current.tick ?? 0,
-    speed: initialRef.current.speed ?? initialPlayback.speed,
-  });
+  const [syncedPlayback, setSyncedPlayback] = useState(playerInit);
 
   const entries = library.status === "ready" ? library.value.manifest.traces : [];
   const active = entries.find((entry) => entry.id === selected) ?? entries[0] ?? null;
@@ -180,23 +116,20 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
   }, [theme]);
 
   useEffect(() => {
-    const search = buildUrlSearch(
-      {
-        run: active?.id ?? selected,
-        tick: syncedPlayback.tick,
-        speed: syncedPlayback.speed,
-        theme,
-      },
-      window.location.search,
+    replaceUrlQuery(
+      buildUrlSearch(
+        { run: active?.id ?? selected, ...syncedPlayback, theme: themeOverride },
+        window.location.search,
+        true,
+      ),
     );
-    replaceUrlQuery(search);
-  }, [active?.id, selected, syncedPlayback.tick, syncedPlayback.speed, theme]);
+  }, [active?.id, selected, syncedPlayback, themeOverride]);
 
-  const handleSelectRun = useCallback((id: string) => {
+  const handleSelectRun = (id: string) => {
     setSelected(id);
-    setPlayerInit((current) => ({ tick: 0, speed: current.speed }));
-    setSyncedPlayback((current) => ({ tick: 0, speed: current.speed }));
-  }, []);
+    setPlayerInit({ tick: 0, speed: syncedPlayback.speed });
+    setSyncedPlayback((current) => ({ ...current, tick: 0 }));
+  };
 
   const handleSyncPlayback = useCallback((tick: number, speed: number) => {
     setSyncedPlayback((current) =>
@@ -205,80 +138,90 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
   }, []);
 
   return (
-    <main className="app">
+    <div className="app">
       <a className="skip-link" href="#simulation-main">
         Skip to simulation
       </a>
       <header className="header">
         <div className="brand">
-          <div className="logo" aria-hidden="true">
-            FS
-          </div>
-          <div>
-            <h1>FleetSim</h1>
-            <p>Failure-aware warehouse robot fleet simulation</p>
-          </div>
+          <span className="logo" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>FleetSim</span>
         </div>
+        <nav aria-label="Workspace" className="workspace-nav">
+          <a href="#simulation-main">Replay</a>
+          {library.status === "ready" && <a href="#comparison">Comparison</a>}
+          <a href="#methodology">Methodology</a>
+        </nav>
         <div className="header-actions">
-          {active && (
-            <TracePicker entries={entries} selected={active.id} onSelect={handleSelectRun} />
-          )}
           <ThemeToggle
             theme={theme}
-            onToggle={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+            onToggle={() => setThemeOverride(theme === "dark" ? "light" : "dark")}
           />
         </div>
       </header>
-      <section className="intro" aria-labelledby="intro-title">
-        <div>
-          <p className="eyebrow">Autonomous systems / trace lab</p>
-          <h2 id="intro-title">Watch a warehouse respond to failure.</h2>
-          <p>
-            Compare local repair with global replanning. Follow each robot, inspect seeded
-            disruptions, and see the cost of keeping a fleet moving.
-          </p>
-        </div>
-        <div className="intro-note">
-          <span className="chip">C++ engine / browser replay</span>
-          <p>
-            Recorded grid simulations. Playback controls change the view; failures are seeded by the
-            native engine before playback.
-          </p>
-        </div>
-      </section>
-      <div id="simulation-main">
-        {library.status === "loading" && <LoadingView />}
-        {library.status === "empty" && <EmptyView onRetry={retry} />}
-        {library.status === "error" && <ErrorView message={library.message} onRetry={retry} />}
-        {library.status === "ready" && (
-          <div className="dashboard-sections">
-            <div className="layout">
-              {trace.status === "loading" && <LoadingView />}
-              {trace.status === "empty" && <EmptyView onRetry={retry} />}
-              {trace.status === "error" && <ErrorView message={trace.message} onRetry={retry} />}
-              {trace.status === "ready" && (
-                <Player
-                  key={active?.id}
-                  trace={trace.value}
-                  theme={theme}
-                  initialTick={playerInit.tick}
-                  initialSpeed={playerInit.speed}
-                  onSync={handleSyncPlayback}
-                />
-              )}
-            </div>
-            {library.value.benchError !== null && (
-              <div className="panel bench-warning" role="status">
-                <p className="caption">Benchmark unavailable: {library.value.benchError}</p>
-                <button type="button" className="button" onClick={retry}>
-                  Retry benchmark
-                </button>
-              </div>
-            )}
-            <BenchmarkPanel bench={library.value.bench} loading={library.value.benchLoading} />
+      <main>
+        <section className="intro" aria-labelledby="intro-title">
+          <div>
+            <p className="eyebrow replay-label">Recorded simulation</p>
+            <h1 id="intro-title">Warehouse replay</h1>
+            <p>
+              Follow a robot fleet through seeded disruptions and compare local repair with global
+              replanning.
+            </p>
           </div>
-        )}
-      </div>
-    </main>
+          {active && (
+            <TracePicker entries={entries} selected={active.id} onSelect={handleSelectRun} />
+          )}
+        </section>
+        <section
+          id="simulation-main"
+          aria-label="Simulation workspace"
+          tabIndex={-1}
+          ref={targetRef}
+        >
+          {library.status === "loading" && <LoadingView />}
+          {library.status === "empty" && <EmptyView onRetry={retry} />}
+          {library.status === "error" && <ErrorView message={library.message} onRetry={retry} />}
+          {library.status === "ready" && (
+            <div className="dashboard-sections">
+              <div className="layout">
+                {trace.status === "loading" && <LoadingView />}
+                {trace.status === "empty" && <EmptyView onRetry={retry} />}
+                {trace.status === "error" && <ErrorView message={trace.message} onRetry={retry} />}
+                {trace.status === "ready" && (
+                  <Replay
+                    key={active?.id}
+                    trace={trace.value}
+                    theme={theme}
+                    initialTick={playerInit.tick}
+                    initialSpeed={playerInit.speed}
+                    onSync={handleSyncPlayback}
+                  />
+                )}
+              </div>
+              <div className="comparison-section" id="comparison" tabIndex={-1}>
+                {library.value.benchError !== null && (
+                  <div className="panel bench-warning">
+                    <p className="caption" role="status">
+                      Benchmark unavailable: {library.value.benchError}
+                    </p>
+                    <button type="button" className="button" onClick={retry}>
+                      Retry benchmark
+                    </button>
+                  </div>
+                )}
+                <BenchmarkPanel bench={library.value.bench} loading={library.value.benchLoading} />
+              </div>
+            </div>
+          )}
+        </section>
+        <Methods />
+      </main>
+    </div>
   );
 }
