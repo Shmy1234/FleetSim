@@ -33,13 +33,17 @@ export function BenchmarkPanel({
   if (bench === null || bench.runs.length === 0) {
     return (
       <section className="panel" aria-labelledby="bench-title">
-        <h2 id="bench-title">Planner comparison</h2>
+        <div className="panel-heading">
+          <h2 id="bench-title">Planner comparison</h2>
+          <span className="chip">{loading ? "Loading" : "Pending native run"}</span>
+        </div>
         <p className="caption">
           {loading ? (
             "Loading paired benchmark runs..."
           ) : (
             <>
-              No benchmark results yet. Run <code>node tools/demo.mjs</code> to generate them.
+              No benchmark results yet. Run <code>node tools/demo.mjs</code> to generate paired
+              native runs.
             </>
           )}
         </p>
@@ -48,11 +52,13 @@ export function BenchmarkPanel({
   }
   return (
     <section className="panel" aria-labelledby="bench-title">
-      <h2 id="bench-title">Planner comparison: local repair vs global replanning</h2>
+      <div className="panel-heading">
+        <h2 id="bench-title">Planner comparison: local repair vs global replanning</h2>
+        <span className="chip">{bench.seeds} paired seeds</span>
+      </div>
       <p className="caption">
-        {bench.seeds} paired seeds · {bench.robots} robots · {bench.ticks} ticks · {bench.failures}{" "}
-        seeded failures per run. Mean ± sample standard deviation; difference is local minus global
-        on the same seed.
+        {bench.robots} robots · {bench.ticks} ticks · {bench.failures} seeded failures per run. Mean
+        ± sample standard deviation; difference is local minus global on the same seed.
       </p>
       <div
         className="table-scroll"
@@ -60,7 +66,11 @@ export function BenchmarkPanel({
         aria-label="Planner comparison table"
         tabIndex={0}
       >
-        <table>
+        <table className="comparison-table">
+          <caption className="visually-hidden">
+            Paired planner comparison across {bench.seeds} seeds for local repair and global
+            replanning
+          </caption>
           <thead>
             <tr>
               <th scope="col">Metric</th>
@@ -79,7 +89,7 @@ export function BenchmarkPanel({
               const difference = pairedDifference(bench.runs, row.metric, "local", "global");
               return (
                 <tr key={row.metric}>
-                  <td>{row.label}</td>
+                  <th scope="row">{row.label}</th>
                   <td>
                     <span className={`chip ${row.kind}`}>{row.kind}</span>
                   </td>
