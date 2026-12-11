@@ -23,13 +23,25 @@ function cellText(mean: number | undefined, std: number | undefined): string {
   return `${formatNumber(mean)} ± ${formatNumber(std)}`;
 }
 
-export function BenchmarkPanel({ bench }: { bench: Bench | null }) {
+export function BenchmarkPanel({
+  bench,
+  loading = false,
+}: {
+  bench: Bench | null;
+  loading?: boolean;
+}) {
   if (bench === null || bench.runs.length === 0) {
     return (
       <section className="panel" aria-labelledby="bench-title">
         <h2 id="bench-title">Planner comparison</h2>
         <p className="caption">
-          No benchmark results yet. Run <code>./demo.sh</code> to generate them.
+          {loading ? (
+            "Loading paired benchmark runs..."
+          ) : (
+            <>
+              No benchmark results yet. Run <code>node tools/demo.mjs</code> to generate them.
+            </>
+          )}
         </p>
       </section>
     );
@@ -39,42 +51,49 @@ export function BenchmarkPanel({ bench }: { bench: Bench | null }) {
       <h2 id="bench-title">Planner comparison: local repair vs global replanning</h2>
       <p className="caption">
         {bench.seeds} paired seeds · {bench.robots} robots · {bench.ticks} ticks · {bench.failures}{" "}
-        seeded failures per run on the 16×11 warehouse. Mean ± sample standard deviation; difference
-        is local minus global on the same seed.
+        seeded failures per run. Mean ± sample standard deviation; difference is local minus global
+        on the same seed.
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Metric</th>
-            <th scope="col">Label</th>
-            {PLANNERS.map((planner) => (
-              <th key={planner.id} scope="col">
-                {planner.label}
-              </th>
-            ))}
-            <th scope="col">Paired difference</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ROWS.map((row) => {
-            const summary = summarizeByPlanner(bench.runs, row.metric);
-            const difference = pairedDifference(bench.runs, row.metric, "local", "global");
-            return (
-              <tr key={row.metric}>
-                <td>{row.label}</td>
-                <td>
-                  <span className={`chip ${row.kind}`}>{row.kind}</span>
-                </td>
-                {PLANNERS.map((planner) => {
-                  const value = summary.get(planner.id);
-                  return <td key={planner.id}>{cellText(value?.mean, value?.std)}</td>;
-                })}
-                <td>{difference.n > 0 ? cellText(difference.mean, difference.std) : "–"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div
+        className="table-scroll"
+        role="region"
+        aria-label="Planner comparison table"
+        tabIndex={0}
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">Label</th>
+              {PLANNERS.map((planner) => (
+                <th key={planner.id} scope="col">
+                  {planner.label}
+                </th>
+              ))}
+              <th scope="col">Paired difference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map((row) => {
+              const summary = summarizeByPlanner(bench.runs, row.metric);
+              const difference = pairedDifference(bench.runs, row.metric, "local", "global");
+              return (
+                <tr key={row.metric}>
+                  <td>{row.label}</td>
+                  <td>
+                    <span className={`chip ${row.kind}`}>{row.kind}</span>
+                  </td>
+                  {PLANNERS.map((planner) => {
+                    const value = summary.get(planner.id);
+                    return <td key={planner.id}>{cellText(value?.mean, value?.std)}</td>;
+                  })}
+                  <td>{difference.n > 0 ? cellText(difference.mean, difference.std) : "–"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
