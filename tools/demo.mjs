@@ -11,17 +11,101 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SCENARIO = ["--robots", "8", "--ticks", "400", "--failures", "10"];
+const BENCH_SEEDS = 5;
+const DEMO_SEED = 1;
+const PLANNERS = ["global", "local"];
+
+export const DEMO_USAGE =
+  "Usage: node tools/demo.mjs [--no-serve]\n" +
+  "Build C++ simulations, publish seeded traces and benchmarks, then open the replay.\n" +
+  "Requires CMake, a C++20 compiler and Node.js. Installs locked web dependencies if missing.";
+
+export function parseDemoArgs(flags) {
+  let help = false;
+  let serve = true;
+  for (const flag of flags) {
+    if (flag === "--help") {
+      help = true;
+    } else if (flag === "--no-serve") {
+      serve = false;
+    } else {
+      throw new Error(`Unknown option "${flag}". Use --help.`);
+    }
+  }
+  return { help, serve };
+}
 
 function manifest() {
   return {
-    traces: ["global", "local"].map((planner) => ({
-      id: `${planner}-1`,
+    traces: PLANNERS.map((planner) => ({
+      id: `${planner}-${DEMO_SEED}`,
       planner,
-      seed: 1,
-      file: `trace-${planner}-1.json`,
+      seed: DEMO_SEED,
+      file: `trace-${planner}-${DEMO_SEED}.json`,
     })),
     bench: "bench.json",
   };
+}
+
+export function validateStagedTrace(raw, expectedPlanner, expectedSeed) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error(`Staged trace for ${expectedPlanner} is not valid JSON.`);
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`Staged trace for ${expectedPlanner} is not a JSON object.`);
+  }
+  if (parsed.planner !== expectedPlanner || parsed.seed !== expectedSeed) {
+    throw new Error(
+      `Staged trace metadata mismatch: expected ${expectedPlanner} seed ${expectedSeed}.`,
+    );
+  }
+  if (!Array.isArray(parsed.frames) || parsed.frames.length === 0) {
+    throw new Error(`Staged trace for ${expectedPlanner} has no frames.`);
+  }
+  return parsed;
+}
+
+export function validateStagedBench(raw, expectedSeeds = BENCH_SEEDS) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("Staged benchmark output is not valid JSON.");
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Staged benchmark output is not a JSON object.");
+  }
+  if (
+    !Number.isInteger(parsed.seeds) ||
+    parsed.seeds !== expectedSeeds ||
+    !Array.isArray(parsed.runs)
+  ) {
+    throw new Error(`Expected benchmark output with ${expectedSeeds} paired seeds.`);
+  }
+  const seen = new Set();
+  for (const run of parsed.runs) {
+    if (typeof run !== "object" || run === null) {
+      throw new Error("Expected benchmark runs to be objects paired by seed.");
+    }
+    const key = `${run.planner}-${run.seed}`;
+    if (
+      !PLANNERS.includes(run.planner) ||
+      !Number.isInteger(run.seed) ||
+      run.seed < 1 ||
+      run.seed > expectedSeeds ||
+      seen.has(key)
+    ) {
+      throw new Error("Expected unique local and global runs paired by seed.");
+    }
+    seen.add(key);
+  }
+  if (seen.size !== expectedSeeds * PLANNERS.length) {
+    throw new Error(`Expected ${expectedSeeds} complete local/global seed pairs.`);
+  }
+  return parsed;
 }
 
 function buildEngine(root, run) {
@@ -51,19 +135,23 @@ export function generateDemo({ root, run, executable }) {
   const staged = mkdtempSync(join(root, "artifacts", "demo-"));
   const library = manifest();
   for (const entry of library.traces) {
+    const outPath = join(staged, entry.file);
     run(executable("fleetsim_cli"), [
       "--planner",
       entry.planner,
       ...SCENARIO,
       "--seed",
-      "1",
+      String(entry.seed),
       "--trace",
-      join(staged, entry.file),
+      outPath,
     ]);
-    JSON.parse(readFileSync(join(staged, entry.file), "utf8"));
+    if (!existsSync(outPath)) {
+      throw new Error(`fleetsim_cli did not write ${entry.file}.`);
+    }
+    validateStagedTrace(readFileSync(outPath, "utf8"), entry.planner, entry.seed);
   }
-  const bench = run(executable("fleetsim_bench"), [...SCENARIO, "--seeds", "5"]);
-  JSON.parse(bench);
+  const bench = run(executable("fleetsim_bench"), [...SCENARIO, "--seeds", String(BENCH_SEEDS)]);
+  validateStagedBench(bench, BENCH_SEEDS);
   writeFileSync(join(staged, "bench.json"), bench);
   const published = join(root, "web", "public", "data");
   mkdirSync(published, { recursive: true });
@@ -74,14 +162,19 @@ export function generateDemo({ root, run, executable }) {
   return published;
 }
 
-function nativeExecutable(root, name) {
-  const suffix = process.platform === "win32" ? ".exe" : "";
+export function nativeExecutable(root, name, platform = process.platform) {
+  const suffix = platform === "win32" ? ".exe" : "";
   const candidates = [
-    join(root, "build/demo/Release", name + suffix),
-    join(root, "build/demo", name + suffix),
+    join(root, "build", "demo", "Release", name + suffix),
+    join(root, "build", "demo", name + suffix),
   ];
   const found = candidates.find((candidate) => existsSync(candidate));
-  if (!found) throw new Error(`CMake did not produce ${name}. Check the build output.`);
+  if (!found) {
+    throw new Error(
+      `Native binary ${name} was not produced. Checked: ${candidates.join(", ")}. ` +
+        "Ensure CMake 3.20+ and a C++20 compiler are installed, or run inside the repository devcontainer.",
+    );
+  }
   return found;
 }
 
@@ -94,7 +187,7 @@ function commandRunner(root) {
     });
     if (result.error?.code === "ENOENT") {
       throw new Error(
-        `${command} is unavailable. Use the repository devcontainer with CMake and a C++20 compiler.`,
+        `${command} is unavailable. Install CMake 3.20+ and a C++20 compiler, or use the repository devcontainer.`,
       );
     }
     if (result.error || result.status !== 0) {
@@ -126,14 +219,11 @@ function serveDemo(root, vite) {
 }
 
 function startDemo() {
-  const flags = process.argv.slice(2);
-  if (flags.includes("--help")) {
-    console.log(
-      "Usage: node tools/demo.mjs [--no-serve]\nBuild C++ simulations, publish seeded traces and benchmarks, then open the replay.\nRequires CMake, a C++20 compiler and Node.js. Installs locked web dependencies if missing.",
-    );
+  const options = parseDemoArgs(process.argv.slice(2));
+  if (options.help) {
+    console.log(DEMO_USAGE);
     return;
   }
-  if (flags.some((flag) => flag !== "--no-serve")) throw new Error("Unknown option. Use --help.");
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const vite = join(root, "node_modules/vite/bin/vite.js");
   console.log("Generating native simulation traces and paired benchmark runs...");
@@ -143,7 +233,7 @@ function startDemo() {
     executable: (name) => nativeExecutable(root, name),
   });
   console.log(`Demo data: ${published}`);
-  if (flags.includes("--no-serve")) return;
+  if (!options.serve) return;
   serveDemo(root, vite);
 }
 

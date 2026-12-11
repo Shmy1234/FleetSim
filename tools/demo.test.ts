@@ -26,10 +26,18 @@ describe("generateDemo", () => {
 
   it("publishes both native traces and benchmark only after all runs succeed", () => {
     const root = workspace();
+    const pairedRuns = [1, 2, 3, 4, 5].flatMap((seed) => [
+      { planner: "local", seed },
+      { planner: "global", seed },
+    ]);
+    const benchJson = JSON.stringify({ seeds: 5, runs: pairedRuns });
     const run = (command: string, args: string[]) => {
-      if (command === "fleetsim_bench") return '{"runs":[]}';
+      if (command === "fleetsim_bench") return benchJson;
       const trace = args.indexOf("--trace");
-      if (trace >= 0) writeFileSync(args[trace + 1], '{"frames":[]}');
+      const planner = args[args.indexOf("--planner") + 1];
+      if (trace >= 0) {
+        writeFileSync(args[trace + 1]!, JSON.stringify({ planner, seed: 1, frames: [{ t: 0 }] }));
+      }
       return "";
     };
     generateDemo({ root, run, executable: (name: string) => name });
@@ -39,6 +47,6 @@ describe("generateDemo", () => {
       "global-1",
       "local-1",
     ]);
-    expect(readFileSync(join(directory, "bench.json"), "utf8")).toBe('{"runs":[]}');
+    expect(readFileSync(join(directory, "bench.json"), "utf8")).toBe(benchJson);
   });
 });
