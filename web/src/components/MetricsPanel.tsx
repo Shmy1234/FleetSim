@@ -20,7 +20,7 @@ function failureTarget(trace: Trace, index: number): string {
 export function MetricsPanel({ trace, frame }: { trace: Trace; frame: Frame }) {
   return (
     <section className="panel" aria-labelledby="metrics-title">
-      <h2 id="metrics-title">Live metrics</h2>
+      <h2 id="metrics-title">Replay metrics</h2>
       <p className="caption">Simulated counters, cumulative to tick {frame.tick}.</p>
       <dl className="stats">
         <dt>Tasks completed</dt>
@@ -46,6 +46,9 @@ export function MetricsPanel({ trace, frame }: { trace: Trace; frame: Frame }) {
               <li key={index} className={active ? "active" : undefined}>
                 <span>
                   {FAILURE_LABELS[failure.kind]} · {failureTarget(trace, index)}
+                  <small className="failure-status">
+                    {active ? "Active" : frame.tick < failure.start ? "Scheduled" : "Ended"}
+                  </small>
                 </span>
                 <span>
                   t{failure.start}–{failure.start + failure.duration}

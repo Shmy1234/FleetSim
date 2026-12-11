@@ -27,7 +27,7 @@ export function ProgressChart({ trace, tick }: { trace: Trace; tick: number }) {
   const xAt = (at: number) => PAD.left + (Math.min(at, last) / last) * innerWidth;
   return (
     <figure className="panel" style={{ margin: 0 }}>
-      <h2>Tasks completed over time</h2>
+      <h2>Task completion / simulated</h2>
       <svg
         className="chart"
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
