@@ -32,7 +32,7 @@ export function BenchmarkPanel({
 }) {
   if (bench === null || bench.runs.length === 0) {
     return (
-      <section className="panel" aria-labelledby="bench-title">
+      <section className="panel benchmark-panel" aria-labelledby="bench-title">
         <div className="panel-heading">
           <h2 id="bench-title">Planner comparison</h2>
           <span className="chip">{loading ? "Loading" : "Pending native run"}</span>
@@ -51,7 +51,7 @@ export function BenchmarkPanel({
     );
   }
   return (
-    <section className="panel" aria-labelledby="bench-title">
+    <section className="panel benchmark-panel" aria-labelledby="bench-title">
       <div className="panel-heading">
         <h2 id="bench-title">Planner comparison: local repair vs global replanning</h2>
         <span className="chip">{bench.seeds} paired seeds</span>
@@ -65,6 +65,10 @@ export function BenchmarkPanel({
         role="region"
         aria-label="Planner comparison table"
         tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End")
+            event.stopPropagation();
+        }}
       >
         <table className="comparison-table">
           <caption className="visually-hidden">
