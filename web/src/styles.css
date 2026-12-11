@@ -25,8 +25,29 @@
   --danger: #f87171;
   --motion-fast: 120ms;
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --neutral-0: #f3f6f4;
+  --neutral-1: #ffffff;
+  --neutral-2: #eaf0ec;
+  --neutral-3: #cdd8d1;
+  --neutral-4: #6f8076;
+  --neutral-6: #3f5046;
+  --neutral-8: #18221d;
+  --neutral-9: #0b120e;
+  --accent: #166534;
+  --accent-ink: #ffffff;
+  --info: #1d4ed8;
+  --warning: #92400e;
+  --danger: #b91c1c;
+}
 * {
   box-sizing: border-box;
+}
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
 }
 body {
   margin: 0;
@@ -46,6 +67,21 @@ input {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: var(--space-2);
+  z-index: 10;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+.skip-link:focus {
+  left: var(--space-4);
 }
 button,
 select {
@@ -71,7 +107,9 @@ select {
   border-radius: var(--radius-sm);
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
-  transition: background var(--motion-fast);
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
 }
 .button:hover {
   background: var(--neutral-3);
@@ -82,6 +120,9 @@ select {
   color: var(--accent-ink);
   font-weight: 650;
   min-width: 72px;
+}
+.button.primary:hover {
+  filter: brightness(1.06);
 }
 .button[aria-pressed="true"] {
   border-color: var(--accent);

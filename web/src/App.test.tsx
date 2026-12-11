@@ -3,10 +3,61 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { benchFixture, manifestFixture, traceFixture } from "./fixtures";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", window.location.pathname);
+  delete document.documentElement.dataset.theme;
+});
 
 function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200 });
+}
+
+const multiTraceFixture = {
+  ...traceFixture,
+  failures: [
+    { kind: "breakdown", start: 0, duration: 1, robot: 0, cell: [0, 0] },
+    { kind: "blocked_aisle", start: 1, duration: 2, robot: -1, cell: [2, 1] },
+    { kind: "slowed", start: 3, duration: 2, robot: 0, cell: [0, 1] },
+  ],
+  frames: [
+    traceFixture.frames[0],
+    traceFixture.frames[1],
+    {
+      ...traceFixture.frames[1],
+      t: 2,
+      completed: 1,
+      robots: [{ p: [1, 1], m: "to_dropoff", b: 0, s: 0, g: [2, 1] }],
+    },
+    {
+      ...traceFixture.frames[1],
+      t: 3,
+      completed: 2,
+      robots: [{ p: [2, 1], m: "returning", b: 0, s: 1, g: [0, 0] }],
+    },
+  ],
+};
+
+const twoRunManifest = {
+  traces: [
+    { id: "local-7", planner: "local", seed: 7, file: "trace-local-7.json" },
+    { id: "global-7", planner: "global", seed: 7, file: "trace-global-7.json" },
+  ],
+  bench: "bench.json",
+};
+
+function standardFetcher(
+  traceData: unknown = traceFixture,
+  manifestData: unknown = manifestFixture,
+) {
+  return async (url: string) => {
+    if (url.endsWith("manifest.json")) return json(manifestData);
+    if (url.endsWith("bench.json")) return json(benchFixture);
+    if (url.endsWith("trace-global-7.json")) {
+      return json({ ...(traceData as object), planner: "global" });
+    }
+    return json(traceData);
+  };
 }
 
 describe("App", () => {
@@ -20,18 +71,55 @@ describe("App", () => {
     await waitFor(() => expect(screen.getByText("No simulation data yet")).toBeTruthy());
   });
 
+  it("recovers from an empty manifest when data appears on retry", async () => {
+    let empty = true;
+    const fetcher = async (url: string) => {
+      if (empty) return json({ traces: [], bench: null });
+      return standardFetcher()(url);
+    };
+    render(<App fetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByText("No simulation data yet")).toBeTruthy());
+    empty = false;
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+  });
+
+  it("shows an error state for a failing server and corrupt JSON and recovers on retry", async () => {
+    let corrupt = true;
+    const fetcher = async (url: string) => {
+      if (corrupt) return new Response("{not-json", { status: 200 });
+      return standardFetcher()(url);
+    };
+    render(<App fetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByText(/not valid JSON/)).toBeTruthy();
+    corrupt = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+  });
+
+  it("recovers from a corrupt trace file on retry", async () => {
+    let badTrace = true;
+    const fetcher = async (url: string) => {
+      if (url.endsWith("manifest.json")) return json(manifestFixture);
+      if (url.endsWith("bench.json")) return json(benchFixture);
+      if (badTrace) return new Response("{corrupt", { status: 200 });
+      return json(traceFixture);
+    };
+    render(<App fetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    badTrace = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+  });
+
   it("shows an error state for a failing server", async () => {
     render(<App fetcher={async () => new Response("", { status: 500 })} />);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
   });
 
   it("renders the player, metrics and benchmark table", async () => {
-    const fetcher = async (url: string) => {
-      if (url.endsWith("manifest.json")) return json(manifestFixture);
-      if (url.endsWith("bench.json")) return json(benchFixture);
-      return json(traceFixture);
-    };
-    render(<App fetcher={fetcher} />);
+    render(<App fetcher={standardFetcher()} />);
     await waitFor(() => expect(screen.getByText("Replay metrics")).toBeTruthy());
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
     expect(screen.getByText(/Planner comparison/)).toBeTruthy();
@@ -53,9 +141,7 @@ describe("App", () => {
     let failing = true;
     const fetcher = async (url: string) => {
       if (failing) return new Response("", { status: 503 });
-      if (url.endsWith("manifest.json")) return json(manifestFixture);
-      if (url.endsWith("bench.json")) return json(benchFixture);
-      return json(traceFixture);
+      return standardFetcher()(url);
     };
     render(<App fetcher={fetcher} />);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
@@ -65,12 +151,7 @@ describe("App", () => {
   });
 
   it("steps through the replay with bounded controls and restarts at the end", async () => {
-    const fetcher = async (url: string) => {
-      if (url.endsWith("manifest.json")) return json(manifestFixture);
-      if (url.endsWith("bench.json")) return json(benchFixture);
-      return json(traceFixture);
-    };
-    render(<App fetcher={fetcher} />);
+    render(<App fetcher={standardFetcher()} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Step back" }).disabled).toBe(
       true,
@@ -83,6 +164,124 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Replay" }));
     expect(screen.getByRole("img", { name: /Tick 0:/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+  });
+
+  it("supports keyboard shortcuts for play, step, and boundary jumps", async () => {
+    render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByRole("img", { name: /Tick 1:/ })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "End" });
+    expect(screen.getByRole("img", { name: /Tick 3:/ })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(screen.getByRole("img", { name: /Tick 2:/ })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Home" });
+    expect(screen.getByRole("img", { name: /Tick 0:/ })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: " ", code: "Space" });
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: " ", code: "Space" });
+    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  });
+
+  it("ignores keyboard shortcuts when focused on a select control", async () => {
+    render(<App fetcher={standardFetcher(multiTraceFixture, twoRunManifest)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+    const select = screen.getByLabelText("Compare a run");
+    fireEvent.keyDown(select, { key: "ArrowRight" });
+    expect(screen.getByRole("img", { name: /Tick 0:/ })).toBeTruthy();
+  });
+
+  it("toggles between dark and light themes and syncs the URL", async () => {
+    render(<App fetcher={standardFetcher()} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+    const toggle = screen.getByRole("button", { name: "Switch to light theme" });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(
+      screen.getByRole("button", { name: "Switch to dark theme" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(window.location.search).toContain("theme=light");
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.location.search).not.toContain("theme=light");
+  });
+
+  it("restores run, clamped tick, speed, and theme from URL deep-link state", async () => {
+    render(
+      <App
+        fetcher={standardFetcher(multiTraceFixture, twoRunManifest)}
+        initialSearch="?run=global-7&tick=2&speed=16&theme=light"
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Global replanning" })).toBeTruthy(),
+    );
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(screen.getByRole("img", { name: /Tick 2:/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "16 times playback speed" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("jumps to failures from both scrubber timeline markers and the failure schedule", async () => {
+    render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+
+    const marker = screen.getByRole("button", {
+      name: /Jump to slowed robot failure at tick 3/,
+    });
+    fireEvent.click(marker);
+    expect(screen.getByRole("img", { name: /Tick 3:/ })).toBeTruthy();
+
+    const scheduleButton = screen.getByRole("button", {
+      name: /Blocked aisle · cell 2,1, Ended, ticks 1 to 3\. Jump to tick 1/,
+    });
+    fireEvent.click(scheduleButton);
+    expect(screen.getByRole("img", { name: /Tick 1:/ })).toBeTruthy();
+    expect(screen.getByText("Ended")).toBeTruthy();
+    expect(screen.getByText("Active")).toBeTruthy();
+    expect(screen.getByText("Scheduled")).toBeTruthy();
+  });
+
+  it("renders responsive layout classes and accessibility attributes", async () => {
+    const { container } = render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+
+    expect(screen.getByRole("link", { name: "Skip to simulation" }).getAttribute("href")).toBe(
+      "#simulation-main",
+    );
+    expect(screen.getByRole("button", { name: "Play" }).getAttribute("aria-keyshortcuts")).toBe(
+      "Space",
+    );
+    expect(
+      screen.getByRole("button", { name: "Step back" }).getAttribute("aria-keyshortcuts"),
+    ).toBe("ArrowLeft");
+    expect(
+      screen.getByRole("button", { name: "Step forward" }).getAttribute("aria-keyshortcuts"),
+    ).toBe("ArrowRight");
+    expect(
+      screen.getByRole("slider", { name: "Simulation tick" }).getAttribute("aria-valuetext"),
+    ).toBe("Tick 0 of 3");
+    expect(screen.getByRole("group", { name: "Failure timeline markers" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Planner comparison table" }).tabIndex).toBe(0);
+
+    expect(container.querySelector(".header-actions")).not.toBeNull();
+    expect(container.querySelector(".scrubber-wrap")).not.toBeNull();
+    expect(container.querySelector(".failure-markers")).not.toBeNull();
+    expect(container.querySelector(".speed-group")).not.toBeNull();
+    expect(container.querySelector(".table-scroll")).not.toBeNull();
+    expect(container.querySelector(".comparison-table")).not.toBeNull();
+    expect(container.querySelector(".layout-full")).not.toBeNull();
   });
 });
 

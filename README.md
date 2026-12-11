@@ -4,7 +4,13 @@
 
 Warehouse failures affect more than one robot: a stopped agent can block an aisle, delay tasks and create a wait cycle. FleetSim makes those interactions inspectable, with conflict-free movement resolution and an independent collision checker.
 
-[screenshot: warehouse replay, failure schedule and paired planner comparison]
+![FleetSim desktop dark theme replay visualizer showing a 16x11 warehouse grid, playback controls with failure timeline markers, and active/scheduled/ended failure schedule](docs/images/dashboard-dark.png)
+
+_Rendered from the production `vite preview` build in headless Chrome using a synthetic 16x11 preview trace (simulated counters only; native benchmark timings are omitted until `fleetsim_bench` runs locally)._
+
+| Light theme (1280px)                                                               | Mobile layout (375px)                                                                 |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| ![FleetSim desktop light theme replay visualizer](docs/images/dashboard-light.png) | ![FleetSim mobile replay visualizer at 375px width](docs/images/dashboard-mobile.png) |
 
 ## Try the demo
 
@@ -20,12 +26,13 @@ The default **simulated scenario** uses 8 robots, 400 ticks and 10 scheduled fai
 
 In the dashboard:
 
-1. Choose local repair or global replanning in **Compare a run**.
-2. Press **Play**, change playback speed, or scrub to a tick.
-3. Watch scheduled failures become active and inspect task completion, replanning work and collisions.
-4. Compare simulated counters and measured execution time in the results table.
+1. Choose local repair or global replanning in **Compare a run**, or toggle between **Dark mode** and **Light mode**.
+2. Press **Play**, change playback speed, scrub to a tick, or use keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump).
+3. Click failure timeline markers under the scrubber or items in **Failure schedule** to jump to disruptions as they transition from `Scheduled` to `Active` to `Ended`.
+4. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>`).
+5. Compare simulated counters and measured execution time in the results table once native benchmarks are generated.
 
-**Verification status:** the web tests, types and production build pass locally. Native compilation, CTest and generation of real simulation outputs remain unverified because this machine has no C++ toolchain. The browser is a recorded replay; live WASM simulation and failure injection are future work. The [spec](docs/spec.md) remains a draft awaiting owner approval.
+**Verification status:** the web tests, tool unit tests, TypeScript checks, formatting, Vite production build and headless Chrome desktop (1280px) and mobile (375px) layout checks pass locally. Native C++ compilation, CTest and generation of real simulation outputs run in Linux CI and remain unverified locally because this machine has no C++ toolchain. The browser is a recorded replay; live WASM simulation and interactive failure injection are future work. The [spec](docs/spec.md) remains a draft awaiting owner approval.
 
 ## What is implemented
 
@@ -33,7 +40,7 @@ In the dashboard:
 - Space-time A* with reservations and prioritized planning, with global replanning and failure-aware local repair policies.
 - Execution-time conflict resolution, independent vertex/edge collision checking and wait-cycle deadlock detection.
 - JSON metrics, frame-by-frame replay traces and paired-seed benchmark output.
-- A dark dashboard with a warehouse canvas, bounded playback controls, failure schedule, completion chart and planner comparison. Loading, empty and retryable error states are covered by tests; benchmark failures do not block replay.
+- A dark/light replay dashboard with a theme-aware warehouse canvas, bounded playback controls, keyboard shortcuts, clickable failure timeline markers, completion chart, URL deep-link state and responsive planner comparison table. Loading, empty and retryable error states are covered by tests; benchmark failures do not block replay.
 
 ## Architecture
 
@@ -60,7 +67,7 @@ node tools/demo.mjs --no-serve
 node tools/report.mjs web/public/data/bench.json
 ```
 
-The report prints a Markdown table with mean and sample standard deviation, validating that every seed has both policies. Traces and benchmark JSON go to the ignored `web/public/data/` directory; intermediate generation files stay in ignored `artifacts/`. The runner publishes data only after both trace runs and the benchmark complete successfully.
+The report prints a deterministic Markdown table with mean and sample standard deviation, validating scenario metadata and confirming that every seed has unique local and global runs. Traces and benchmark JSON go to the ignored `web/public/data/` directory; intermediate generation files stay in ignored `artifacts/`. The runner validates staged trace and benchmark outputs and publishes data only after all runs succeed.
 
 | Result                                                          | Provenance | Current evidence                                       |
 | --------------------------------------------------------------- | ---------- | ------------------------------------------------------ |
@@ -91,8 +98,8 @@ npm test
 npm run build
 ```
 
-`npm run dev` alone shows the empty state until native data is generated. In the devcontainer, `./verify --fast` also runs documentation/hygiene checks, builds C++ with CMake and runs CTest. C++ tests fetch pinned GoogleTest from GitHub. [Environment details](docs/environment.md) and [current verification evidence](PROGRESS.md) describe the toolchain requirements and remaining gaps.
+`npm run dev` alone shows the empty state until native data is generated. In the devcontainer or Linux CI, `./verify --fast` also runs documentation/hygiene checks, builds C++ with CMake and runs CTest. C++ tests fetch pinned GoogleTest from GitHub. [Environment details](docs/environment.md) and [current verification evidence](PROGRESS.md) describe the toolchain requirements and remaining gaps.
 
 ## Limitations
 
-This is a discrete grid simulation, with no physics, sensors, physical-robot validation or claim of warehouse deployment. Prioritized planning is not an optimal MAPF solver. Rolling-horizon CBS, live WASM execution, interactive failure injection and a defined recovery-time metric are not implemented. The dashboard currently uses a dark theme. Pixel layout, browser keyboard flows and automated accessibility audits still need verification in a browser-enabled environment. Acceptance tests and independent native verification remain pending.
+This is a discrete grid simulation, with no physics, sensors, physical-robot validation or claim of warehouse deployment. Prioritized planning is not an optimal MAPF solver. Rolling-horizon CBS, live WASM execution, interactive failure injection and a defined recovery-time metric are not implemented. Automated browser accessibility audits (such as axe), full screen-reader walkthroughs, acceptance tests and local native C++ execution remain pending.
