@@ -1,0 +1,202 @@
+:root {
+  color-scheme: dark;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --neutral-0: #090c0b;
+  --neutral-1: #101513;
+  --neutral-2: #191f1c;
+  --neutral-3: #2b332f;
+  --neutral-4: #515d55;
+  --neutral-6: #a5b2aa;
+  --neutral-8: #e2e9e5;
+  --neutral-9: #f5f9f6;
+  --accent: #4ade80;
+  --accent-ink: #052e16;
+  --info: #78b6ff;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --motion-fast: 120ms;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--neutral-0);
+  color: var(--neutral-8);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+button,
+select {
+  min-height: 36px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+button:disabled:hover {
+  background: var(--neutral-2);
+}
+select {
+  background: var(--neutral-2);
+  border: 1px solid var(--neutral-4);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  max-width: 100%;
+}
+.button {
+  background: var(--neutral-2);
+  border: 1px solid var(--neutral-4);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  transition: background var(--motion-fast);
+}
+.button:hover {
+  background: var(--neutral-3);
+}
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+  min-width: 72px;
+}
+.button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip {
+  display: inline-block;
+  padding: 3px var(--space-2);
+  border: 1px solid var(--neutral-4);
+  border-radius: 999px;
+  color: var(--neutral-6);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.chip.measured {
+  border-color: var(--info);
+  color: var(--info);
+}
+.caption {
+  margin: 0;
+  color: var(--neutral-6);
+  font-size: 12px;
+}
+.eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--neutral-6);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.panel {
+  min-width: 0;
+  background: var(--neutral-1);
+  border: 1px solid var(--neutral-3);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.panel h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--neutral-9);
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+code,
+.tick,
+td,
+dd {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.state {
+  min-height: 320px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.state code {
+  background: var(--neutral-2);
+  border: 1px solid var(--neutral-3);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+.state .button {
+  justify-self: center;
+}
+.state.error h2 {
+  color: var(--danger);
+}
+.skeleton {
+  height: 320px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--neutral-1), var(--neutral-2), var(--neutral-1));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.loading-caption {
+  padding-top: var(--space-3);
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+  .button {
+    transition: none;
+  }
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

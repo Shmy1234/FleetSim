@@ -1,0 +1,84 @@
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <set>
+
+#include "fleetsim/prioritized_planner.hpp"
+#include "test_robots.hpp"
+
+namespace fleetsim {
+namespace {
+
+using test_support::position_at;
+using test_support::robot_heading_to;
+
+int replan_all(Fleet& fleet, const GridMap& map, const std::set<Cell>& blocked) {
+  const SearchLimits limits{};
+  std::vector<RobotId> ids;
+  for (const Robot& robot : fleet) {
+    ids.push_back(robot.id);
+  }
+  return replan_robots(fleet, ids, PlanningContext{map, blocked, limits, 0});
+}
+
+TEST(PrioritizedPlanner, PlansASingleRobotToItsGoal) {
+  const GridMap map = *GridMap::parse("....\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{3, 0})};
+  EXPECT_GT(replan_all(fleet, map, {}), 0);
+  ASSERT_EQ(fleet[0].plan.size(), 3U);
+  EXPECT_EQ(fleet[0].plan.back(), (Cell{3, 0}));
+}
+
+TEST(PrioritizedPlanner, HeadOnRobotsGetConflictFreePlans) {
+  const GridMap map = *GridMap::parse(".....\n###.#\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{4, 0}),
+              robot_heading_to(1, Cell{4, 0}, Cell{0, 0})};
+  replan_all(fleet, map, {});
+  ASSERT_FALSE(fleet[0].plan.empty());
+  ASSERT_FALSE(fleet[1].plan.empty());
+  EXPECT_EQ(fleet[0].plan.back(), (Cell{4, 0}));
+  EXPECT_EQ(fleet[1].plan.back(), (Cell{0, 0}));
+  const std::size_t steps = std::max(fleet[0].plan.size(), fleet[1].plan.size());
+  for (std::size_t step = 1; step <= steps; ++step) {
+    EXPECT_NE(position_at(fleet[0], step), position_at(fleet[1], step));
+    const bool swapped = position_at(fleet[0], step) == position_at(fleet[1], step - 1) &&
+                         position_at(fleet[1], step) == position_at(fleet[0], step - 1);
+    EXPECT_FALSE(swapped);
+  }
+}
+
+TEST(PrioritizedPlanner, IdleRobotIsTreatedAsAnObstacle) {
+  const GridMap map = *GridMap::parse("...\n...\n");
+  Robot idle;
+  idle.id = 1;
+  idle.position = Cell{1, 0};
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{2, 0}), idle};
+  replan_all(fleet, map, {});
+  ASSERT_FALSE(fleet[0].plan.empty());
+  EXPECT_EQ(std::count(fleet[0].plan.begin(), fleet[0].plan.end(), Cell{1, 0}), 0);
+  EXPECT_TRUE(fleet[1].plan.empty());
+}
+
+TEST(PrioritizedPlanner, BrokenRobotGetsNoPlan) {
+  const GridMap map = *GridMap::parse("....\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{3, 0})};
+  fleet[0].broken_until = 5;
+  replan_all(fleet, map, {});
+  EXPECT_TRUE(fleet[0].plan.empty());
+}
+
+TEST(PrioritizedPlanner, UnselectedRobotsKeepTheirPlans) {
+  const GridMap map = *GridMap::parse(".....\n.....\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{4, 0}),
+              robot_heading_to(1, Cell{0, 1}, Cell{4, 1})};
+  replan_all(fleet, map, {});
+  const auto kept = fleet[1].plan;
+  const SearchLimits limits{};
+  const std::set<Cell> blocked;
+  replan_robots(fleet, {0}, PlanningContext{map, blocked, limits, 0});
+  EXPECT_EQ(fleet[1].plan, kept);
+  EXPECT_FALSE(fleet[0].plan.empty());
+}
+
+}
+}
