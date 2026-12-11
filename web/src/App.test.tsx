@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { benchFixture, manifestFixture, traceFixture } from "./fixtures";
@@ -32,9 +32,68 @@ describe("App", () => {
       return json(traceFixture);
     };
     render(<App fetcher={fetcher} />);
-    await waitFor(() => expect(screen.getByText("Live metrics")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Replay metrics")).toBeTruthy());
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
     expect(screen.getByText(/Planner comparison/)).toBeTruthy();
     expect(screen.getByRole("img", { name: /Tick 0: 1 robots/ })).toBeTruthy();
+  });
+
+  it("keeps the replay usable when the optional benchmark fails", async () => {
+    const fetcher = async (url: string) => {
+      if (url.endsWith("manifest.json")) return json(manifestFixture);
+      if (url.endsWith("bench.json")) return new Response("", { status: 500 });
+      return json(traceFixture);
+    };
+    render(<App fetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+    expect(screen.getByText(/Benchmark unavailable/)).toBeTruthy();
+  });
+
+  it("retries a failed load without reloading the browser", async () => {
+    let failing = true;
+    const fetcher = async (url: string) => {
+      if (failing) return new Response("", { status: 503 });
+      if (url.endsWith("manifest.json")) return json(manifestFixture);
+      if (url.endsWith("bench.json")) return json(benchFixture);
+      return json(traceFixture);
+    };
+    render(<App fetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    failing = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+  });
+
+  it("steps through the replay with bounded controls and restarts at the end", async () => {
+    const fetcher = async (url: string) => {
+      if (url.endsWith("manifest.json")) return json(manifestFixture);
+      if (url.endsWith("bench.json")) return json(benchFixture);
+      return json(traceFixture);
+    };
+    render(<App fetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Step back" }).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Step forward" }));
+    expect(screen.getByRole("img", { name: /Tick 1:/ })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Step forward" }).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Replay" }));
+    expect(screen.getByRole("img", { name: /Tick 0:/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+  });
+});
+
+describe("Replay data availability", () => {
+  it("starts the replay while an optional benchmark is still loading", async () => {
+    const fetcher = async (url: string): Promise<Response> => {
+      if (url.endsWith("manifest.json")) return json(manifestFixture);
+      if (url.endsWith("bench.json")) return new Promise(() => undefined);
+      return json(traceFixture);
+    };
+    render(<App fetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
   });
 });

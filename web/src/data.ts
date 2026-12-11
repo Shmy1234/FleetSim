@@ -235,9 +235,12 @@ export async function fetchJson(fetcher: Fetcher, url: string): Promise<unknown>
   if (!response.ok) {
     throw new DataError(`${url} returned ${response.status}`);
   }
+  if (response.headers.get("content-type")?.includes("text/html")) {
+    throw new MissingDataError(`${url} resolved to the hosting fallback`);
+  }
   try {
     return await response.json();
   } catch {
-    throw new MissingDataError(`${url} is not JSON`);
+    throw new DataError(`${url} is not valid JSON. Regenerate the demo data and retry.`);
   }
 }

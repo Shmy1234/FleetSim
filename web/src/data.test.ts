@@ -59,8 +59,23 @@ describe("fetchJson", () => {
     await expect(fetchJson(fetcher, "data/manifest.json")).rejects.toThrow(DataError);
   });
 
+  it("reports malformed JSON as corrupt data rather than an empty library", async () => {
+    const fetcher = async () => new Response("{broken", { status: 200 });
+    await expect(fetchJson(fetcher, "data/manifest.json")).rejects.toThrow(DataError);
+  });
+
   it("returns parsed JSON", async () => {
     const fetcher = async () => new Response('{"a":1}', { status: 200 });
     await expect(fetchJson(fetcher, "x.json")).resolves.toEqual({ a: 1 });
+  });
+});
+
+describe("Static hosting", () => {
+  it("treats the development server HTML fallback as missing demo data", async () => {
+    const fetcher = async () =>
+      new Response("<!doctype html>", {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    await expect(fetchJson(fetcher, "data/manifest.json")).rejects.toThrow(MissingDataError);
   });
 });

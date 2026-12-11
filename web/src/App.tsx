@@ -34,10 +34,19 @@ function Player({ trace }: { trace: Trace }) {
   return (
     <>
       <section className="panel" aria-labelledby="sim-title">
-        <h2 id="sim-title">
-          Live grid · {trace.planner === "local" ? "local repair" : "global replanning"} · seed{" "}
-          {trace.seed}
-        </h2>
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">Warehouse replay</p>
+            <h2 id="sim-title">
+              {trace.planner === "local" ? "Local repair" : "Global replanning"}
+            </h2>
+          </div>
+          <span className="chip">Simulated · seed {trace.seed}</span>
+        </div>
+        <p className="caption">
+          {frame.robots.length} robots · {trace.width} × {trace.height} cells · dashed lines point
+          to goals, not planned routes
+        </p>
         <GridCanvas trace={trace} frame={frame} />
         <Controls state={playback} dispatch={dispatch} />
         <Legend />
@@ -60,8 +69,8 @@ function TracePicker({
   onSelect: (id: string) => void;
 }) {
   return (
-    <label className="toolbar">
-      <span className="caption">Run</span>
+    <label className="toolbar run-picker">
+      <span className="caption">Compare a run</span>
       <select value={selected} onChange={(event) => onSelect(event.target.value)}>
         {entries.map((entry) => (
           <option key={entry.id} value={entry.id}>
@@ -74,11 +83,13 @@ function TracePicker({
 }
 
 export function App({ fetcher }: { fetcher: Fetcher }) {
-  const library = useLibrary(fetcher);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((value) => value + 1);
+  const library = useLibrary(fetcher, attempt);
   const [selected, setSelected] = useState<string | null>(null);
   const entries = library.status === "ready" ? library.value.manifest.traces : [];
   const active = entries.find((entry) => entry.id === selected) ?? entries[0] ?? null;
-  const trace = useTrace(fetcher, active?.file ?? null);
+  const trace = useTrace(fetcher, active?.file ?? null, attempt);
 
   return (
     <main className="app">
@@ -90,21 +101,45 @@ export function App({ fetcher }: { fetcher: Fetcher }) {
           <h1>FleetSim</h1>
           <p>Failure-aware warehouse robot fleet simulation</p>
         </div>
-        <span className="chip">grid simulation, not physics</span>
         {active && <TracePicker entries={entries} selected={active.id} onSelect={setSelected} />}
       </header>
+      <section className="intro" aria-labelledby="intro-title">
+        <div>
+          <p className="eyebrow">Autonomous systems / trace lab</p>
+          <h2 id="intro-title">Watch a warehouse respond to failure.</h2>
+          <p>
+            Compare local repair with global replanning. Follow each robot, inspect seeded
+            disruptions, and see the cost of keeping a fleet moving.
+          </p>
+        </div>
+        <div className="intro-note">
+          <span className="chip">C++ engine / browser replay</span>
+          <p>
+            Recorded grid simulations. Playback controls change the view; failures are seeded by the
+            native engine before playback.
+          </p>
+        </div>
+      </section>
       {library.status === "loading" && <LoadingView />}
-      {library.status === "empty" && <EmptyView />}
-      {library.status === "error" && <ErrorView message={library.message} />}
+      {library.status === "empty" && <EmptyView onRetry={retry} />}
+      {library.status === "error" && <ErrorView message={library.message} onRetry={retry} />}
       {library.status === "ready" && (
         <>
           <div className="layout">
             {trace.status === "loading" && <LoadingView />}
-            {trace.status === "empty" && <EmptyView />}
-            {trace.status === "error" && <ErrorView message={trace.message} />}
+            {trace.status === "empty" && <EmptyView onRetry={retry} />}
+            {trace.status === "error" && <ErrorView message={trace.message} onRetry={retry} />}
             {trace.status === "ready" && <Player key={active?.id} trace={trace.value} />}
           </div>
-          <BenchmarkPanel bench={library.value.bench} />
+          {library.value.benchError !== null && (
+            <div className="panel" role="status">
+              <p className="caption">Benchmark unavailable: {library.value.benchError}</p>
+              <button type="button" className="button" onClick={retry}>
+                Retry benchmark
+              </button>
+            </div>
+          )}
+          <BenchmarkPanel bench={library.value.bench} loading={library.value.benchLoading} />
         </>
       )}
     </main>
