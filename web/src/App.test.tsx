@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { benchFixture, manifestFixture, traceFixture } from "./fixtures";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", window.location.pathname);
+  delete document.documentElement.dataset.theme;
+});
 
 function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200 });
