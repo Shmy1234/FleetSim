@@ -8,7 +8,7 @@
   --surface-inset: #eef0e8;
   --surface-hover: #dfe3d7;
   --text: #202a24;
-  --text-secondary: #46544a;
+  --text-secondary: #57665a;
   --text-muted: #57665a;
   --border: #c1c9bc;
   --border-strong: #7d8a7e;
@@ -164,9 +164,7 @@ select {
   border: 1px solid var(--border-strong);
   border-radius: 2px;
   padding: 1px var(--space-2);
-  font: 500 11px/1.5 var(--font-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 500 12px/1.5 var(--font-sans);
   white-space: nowrap;
 }
 
@@ -183,9 +181,7 @@ select {
 
 .eyebrow {
   color: var(--text-secondary);
-  font: 600 11px/1.4 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 12px/1.4 var(--font-sans);
 }
 
 .panel {

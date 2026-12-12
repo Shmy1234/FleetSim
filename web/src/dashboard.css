@@ -102,12 +102,10 @@ main {
 }
 
 .intro h1 {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-secondary);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
 }
 
 .run-picker {
@@ -601,10 +599,8 @@ main {
 }
 
 .inspector-section h2 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .inspector-heading {
@@ -765,9 +761,7 @@ main {
 }
 
 .failure-status {
-  font: 600 10px/1.4 var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 11px/1.4 var(--font-sans);
 }
 
 .failure-status.active {
@@ -799,10 +793,8 @@ main {
 }
 
 .robot-inspector label .caption {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text);
 }
 
@@ -820,9 +812,7 @@ main {
 }
 
 .robot-details dt {
-  font: 600 10px/1.4 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 12px/1.4 var(--font-sans);
   color: var(--text-muted);
 }
 
@@ -861,9 +851,7 @@ main {
 }
 
 .robot-table thead th {
-  font: 600 10px/1.4 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 12px/1.4 var(--font-sans);
   color: var(--text-muted);
 }
 
@@ -883,10 +871,8 @@ main {
 }
 
 .chart-panel h2 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .chart {
@@ -954,9 +940,7 @@ main {
 }
 
 .comparison-table thead th {
-  font: 600 11px/1.4 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 12px/1.4 var(--font-sans);
   color: var(--text-secondary);
   background: var(--surface-inset);
 }
