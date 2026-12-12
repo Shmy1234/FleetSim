@@ -109,11 +109,12 @@ interface StageProps {
   trace: Trace;
   frame: Frame;
   theme: Theme;
+  selection: { selected: number | null; onSelect: (robot: number | null) => void };
   children: ReactNode;
 }
 
-export function WarehouseStage({ trace, frame, theme, children }: StageProps) {
-  const [selected, setSelected] = useState<number | null>(null);
+export function WarehouseStage({ trace, frame, theme, selection, children }: StageProps) {
+  const { selected, onSelect } = selection;
   const [zoomIndex, setZoomIndex] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
   const zoom = ZOOM_LEVELS[zoomIndex] ?? ZOOM_LEVELS[0];
@@ -175,7 +176,7 @@ export function WarehouseStage({ trace, frame, theme, children }: StageProps) {
               frame={frame}
               theme={theme}
               selected={selected}
-              onSelect={setSelected}
+              onSelect={onSelect}
             />
           </div>
         </div>
@@ -186,7 +187,7 @@ export function WarehouseStage({ trace, frame, theme, children }: StageProps) {
         )}
       </div>
       {children}
-      <RobotInspector frame={frame} selected={selected} onSelect={setSelected} />
+      <RobotInspector frame={frame} selected={selected} onSelect={onSelect} />
     </>
   );
 }

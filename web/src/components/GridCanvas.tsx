@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { Cell, Frame, RobotState, Trace } from "../data";
 import { getModeColors, getPalette, type Palette, type Theme } from "../palette";
+import { recordedTrail } from "../recordedBlockage";
 
 const CELL = 36;
 
@@ -56,6 +57,26 @@ function drawBlocked(context: CanvasRenderingContext2D, cell: Cell, activePalett
 
 function center(cell: Cell): [number, number] {
   return [cell[0] * CELL + CELL / 2, cell[1] * CELL + CELL / 2];
+}
+
+function drawTrail(context: CanvasRenderingContext2D, cells: Cell[], color: string) {
+  context.strokeStyle = color;
+  context.fillStyle = color;
+  context.lineWidth = 3;
+  context.beginPath();
+  cells.forEach((cell, index) => {
+    const previous = cells[index - 1];
+    const [x, y] = center(cell);
+    if (previous && Math.abs(cell[0] - previous[0]) + Math.abs(cell[1] - previous[1]) === 1) {
+      context.moveTo(...center(previous));
+      context.lineTo(x, y);
+    }
+  });
+  context.stroke();
+  for (const cell of cells) {
+    const [x, y] = center(cell);
+    context.fillRect(x - 3, y - 3, 6, 6);
+  }
 }
 
 function drawGoal(
@@ -156,6 +177,8 @@ function renderGrid(canvas: HTMLCanvasElement, { trace, frame, theme, selected }
   drawFloor(context, trace, activePalette);
   frame.blocked.forEach((cell) => drawBlocked(context, cell, activePalette));
   frame.robots.forEach((robot, index) => drawGoal(context, robot, colors, selected === index));
+  if (selected !== null)
+    drawTrail(context, recordedTrail(trace, frame.tick, selected), activePalette.selection);
   frame.robots.forEach((robot, index) =>
     drawRobot(context, robot, index, activePalette, colors, selected === index),
   );
@@ -182,7 +205,7 @@ export function GridCanvas({ trace, frame, theme, selected, onSelect }: GridProp
       ref={canvasRef}
       className="grid-canvas"
       role="img"
-      aria-label={describeFrame(frame)}
+      aria-label={`${describeFrame(frame)} Recorded simulation.${selected === null ? "" : ` Robot ${selected} selected.`}`}
       style={{ aspectRatio: `${trace.width} / ${trace.height}` }}
       onClick={selectCell}
     />
