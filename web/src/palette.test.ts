@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { darkPalette, getModeColors, getPalette, lightPalette } from "./palette";
+import { getModeColors, palette } from "./palette";
 
 function linearChannel(channel: number): number {
   const normalized = channel / 255;
@@ -22,33 +22,23 @@ function contrastRatio(first: string, second: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-describe("theme palettes", () => {
-  it("returns distinct dark and light palettes and mode colors", () => {
-    expect(getPalette("dark")).toEqual(darkPalette);
-    expect(getPalette("light")).toEqual(lightPalette);
-    expect(getModeColors("dark").to_pickup).toBe(darkPalette.accent);
-    expect(getModeColors("light").to_pickup).toBe(lightPalette.accent);
-    expect(darkPalette.floor).not.toBe(lightPalette.floor);
-  });
-
-  it("maintains WCAG AA contrast ratios for robot labels on discs", () => {
-    for (const theme of ["dark", "light"] as const) {
-      const active = getPalette(theme);
-      const modes = getModeColors(theme);
-      expect(contrastRatio(active.robotInk, modes.to_pickup)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(active.robotInk, modes.to_dropoff)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(active.robotInk, active.broken)).toBeGreaterThanOrEqual(4.5);
+describe("warehouse palette", () => {
+  it("maintains contrast for robot numbers and breakdown symbols", () => {
+    for (const color of [...Object.values(getModeColors()), palette.broken]) {
+      expect(contrastRatio(palette.robotInk, color)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("maintains clear non-text UI contrast between canvas indicators and floor", () => {
-    for (const theme of ["dark", "light"] as const) {
-      const active = getPalette(theme);
-      expect(contrastRatio(active.accent, active.floor)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(active.info, active.floor)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(active.broken, active.floor)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(active.slowed, active.floor)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(active.muted, active.floor)).toBeGreaterThanOrEqual(4.5);
+  it("maintains contrast between canvas indicators and the floor", () => {
+    for (const color of [
+      palette.accent,
+      palette.info,
+      palette.broken,
+      palette.slowed,
+      palette.muted,
+      palette.selection,
+    ]) {
+      expect(contrastRatio(color, palette.floor)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

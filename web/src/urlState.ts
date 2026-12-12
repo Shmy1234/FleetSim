@@ -1,11 +1,9 @@
-import type { Theme } from "./palette";
 import { SPEEDS, initialPlayback } from "./playback";
 
 export interface UrlState {
   readonly run: string | null;
   readonly tick: number | null;
   readonly speed: number | null;
-  readonly theme: Theme | null;
 }
 
 function parseNonNegativeInt(raw: string | null): number | null {
@@ -24,13 +22,6 @@ function parseSpeed(raw: string | null): number | null {
   return (SPEEDS as readonly number[]).includes(parsed) ? parsed : null;
 }
 
-function parseTheme(raw: string | null): Theme | null {
-  if (raw === "dark" || raw === "light") {
-    return raw;
-  }
-  return null;
-}
-
 export function parseUrlState(search: string): UrlState {
   const params = new URLSearchParams(search);
   const rawRun = params.get("run")?.trim() ?? "";
@@ -38,15 +29,10 @@ export function parseUrlState(search: string): UrlState {
     run: rawRun.length > 0 ? rawRun : null,
     tick: parseNonNegativeInt(params.get("tick")),
     speed: parseSpeed(params.get("speed")),
-    theme: parseTheme(params.get("theme")),
   };
 }
 
-export function buildUrlSearch(
-  state: Partial<UrlState>,
-  currentSearch = "",
-  keepDark = false,
-): string {
+export function buildUrlSearch(state: Partial<UrlState>, currentSearch = ""): string {
   const params = new URLSearchParams(currentSearch);
   if (state.run !== undefined) {
     if (state.run !== null && state.run.trim().length > 0) {
@@ -73,13 +59,7 @@ export function buildUrlSearch(
       params.delete("speed");
     }
   }
-  if (state.theme !== undefined) {
-    if (state.theme === "light" || (keepDark && state.theme === "dark")) {
-      params.set("theme", state.theme);
-    } else {
-      params.delete("theme");
-    }
-  }
+  params.delete("theme");
   const encoded = params.toString();
   return encoded.length > 0 ? `?${encoded}` : "";
 }

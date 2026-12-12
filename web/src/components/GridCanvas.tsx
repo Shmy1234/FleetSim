@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { Cell, Frame, RobotState, Trace } from "../data";
-import { getModeColors, getPalette, type Palette, type Theme } from "../palette";
+import { getModeColors, palette, type Palette } from "../palette";
 import { recordedTrail } from "../recordedBlockage";
 
 const CELL = 36;
@@ -33,12 +33,11 @@ function drawFloor(context: CanvasRenderingContext2D, trace: Trace, activePalett
     context.stroke();
   }
   for (const wall of trace.walls) {
-    fillCell(context, wall, activePalette.shelf, 3);
+    fillCell(context, wall, activePalette.shelf, 1);
     const x = wall[0] * CELL;
     const y = wall[1] * CELL;
     context.fillStyle = activePalette.shelfEdge;
-    context.fillRect(x + 3, y + 3, CELL - 6, 2);
-    context.fillRect(x + 7, y + CELL - 7, CELL - 14, 1);
+    context.fillRect(x + 4, y + CELL - 5, CELL - 8, 1);
   }
 }
 
@@ -121,13 +120,13 @@ function drawRobot(
   const [x, y] = center(robot.position);
   context.fillStyle = robot.broken ? activePalette.broken : colors[robot.mode];
   context.beginPath();
-  context.arc(x, y, CELL * 0.34, 0, Math.PI * 2);
+  context.roundRect(x - 12, y - 12, 24, 24, 4);
   context.fill();
   if (robot.slowed) {
     context.strokeStyle = activePalette.slowed;
     context.lineWidth = 3;
     context.beginPath();
-    context.arc(x, y, CELL * 0.44, 0, Math.PI * 2);
+    context.roundRect(x - 15, y - 15, 30, 30, 5);
     context.stroke();
   }
   if (selected) {
@@ -154,12 +153,11 @@ export function describeFrame(frame: Frame): string {
 interface GridProps {
   trace: Trace;
   frame: Frame;
-  theme: Theme;
   selected: number | null;
   onSelect: (robot: number | null) => void;
 }
 
-function renderGrid(canvas: HTMLCanvasElement, { trace, frame, theme, selected }: GridProps) {
+function renderGrid(canvas: HTMLCanvasElement, { trace, frame, selected }: GridProps) {
   const ratio = Math.min(
     window.devicePixelRatio || 1,
     2,
@@ -171,26 +169,24 @@ function renderGrid(canvas: HTMLCanvasElement, { trace, frame, theme, selected }
   if (canvas.height !== height) canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) return;
-  const activePalette = getPalette(theme);
-  const colors = getModeColors(theme);
+  const colors = getModeColors();
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawFloor(context, trace, activePalette);
-  frame.blocked.forEach((cell) => drawBlocked(context, cell, activePalette));
+  drawFloor(context, trace, palette);
+  frame.blocked.forEach((cell) => drawBlocked(context, cell, palette));
   frame.robots.forEach((robot, index) => drawGoal(context, robot, colors, selected === index));
   if (selected !== null)
-    drawTrail(context, recordedTrail(trace, frame.tick, selected), activePalette.selection);
+    drawTrail(context, recordedTrail(trace, frame.tick, selected), palette.selection);
   frame.robots.forEach((robot, index) =>
-    drawRobot(context, robot, index, activePalette, colors, selected === index),
+    drawRobot(context, robot, index, palette, colors, selected === index),
   );
 }
 
-export function GridCanvas({ trace, frame, theme, selected, onSelect }: GridProps) {
+export function GridCanvas({ trace, frame, selected, onSelect }: GridProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (canvasRef.current)
-      renderGrid(canvasRef.current, { trace, frame, theme, selected, onSelect });
-  }, [trace, frame, theme, selected, onSelect]);
+    if (canvasRef.current) renderGrid(canvasRef.current, { trace, frame, selected, onSelect });
+  }, [trace, frame, selected, onSelect]);
 
   const selectCell = (event: MouseEvent<HTMLCanvasElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();

@@ -1,5 +1,5 @@
 import type { Trace } from "../data";
-import { getPalette, type Theme } from "../palette";
+import { palette } from "../palette";
 
 const WIDTH = 640;
 const HEIGHT = 160;
@@ -19,16 +19,7 @@ export function chartPath(values: readonly number[], maxValue: number): string {
     .join(" ");
 }
 
-export function ProgressChart({
-  trace,
-  tick,
-  theme = "dark",
-}: {
-  trace: Trace;
-  tick: number;
-  theme?: Theme;
-}) {
-  const activePalette = getPalette(theme);
+export function ProgressChart({ trace, tick }: { trace: Trace; tick: number }) {
   const values = trace.frames.map((frame) => frame.completed);
   const maxValue = Math.max(...values, 1);
   const last = Math.max(values.length - 1, 1);
@@ -55,14 +46,14 @@ export function ProgressChart({
           x2={WIDTH - PAD.right}
           y1={HEIGHT - PAD.bottom}
           y2={HEIGHT - PAD.bottom}
-          stroke={activePalette.axis}
+          stroke={palette.axis}
         />
         <line
           x1={PAD.left}
           x2={PAD.left}
           y1={PAD.top}
           y2={HEIGHT - PAD.bottom}
-          stroke={activePalette.axis}
+          stroke={palette.axis}
         />
         {trace.failures.map((failure, index) => {
           const active = tick >= failure.start && tick < failure.start + failure.duration;
@@ -76,7 +67,7 @@ export function ProgressChart({
                   y={PAD.top}
                   width={Math.max(endX - startX, 2)}
                   height={innerHeight}
-                  fill={activePalette.slowed}
+                  fill={palette.slowed}
                   fillOpacity={0.14}
                 />
               )}
@@ -85,28 +76,23 @@ export function ProgressChart({
                 x2={startX}
                 y1={PAD.top}
                 y2={HEIGHT - PAD.bottom}
-                stroke={failure.kind === "slowed" ? activePalette.slowed : activePalette.broken}
+                stroke={failure.kind === "slowed" ? palette.slowed : palette.broken}
                 strokeOpacity={active ? 0.85 : 0.4}
                 strokeDasharray="3 3"
               />
             </g>
           );
         })}
-        <path
-          d={chartPath(values, maxValue)}
-          fill="none"
-          stroke={activePalette.accent}
-          strokeWidth={2}
-        />
+        <path d={chartPath(values, maxValue)} fill="none" stroke={palette.accent} strokeWidth={2} />
         <line
           x1={xAt(tick)}
           x2={xAt(tick)}
           y1={PAD.top}
           y2={HEIGHT - PAD.bottom}
-          stroke={activePalette.muted}
+          stroke={palette.muted}
           strokeWidth={1.5}
         />
-        <circle cx={xAt(tick)} cy={currentY} r={3.5} fill={activePalette.accent} />
+        <circle cx={xAt(tick)} cy={currentY} r={3.5} fill={palette.accent} />
         <text x={PAD.left - 6} y={PAD.top + 4} textAnchor="end">
           {maxValue}
         </text>

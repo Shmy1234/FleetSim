@@ -1,11 +1,10 @@
-import { getModeColors, getPalette, modeLabels, type Theme } from "../palette";
+import { getModeColors, modeLabels, palette } from "../palette";
 import type { RobotMode } from "../data";
 
 const MODES: RobotMode[] = ["to_pickup", "to_dropoff", "returning", "idle"];
 
-export function Legend({ theme, hasTrail }: { theme: Theme; hasTrail: boolean }) {
-  const palette = getPalette(theme);
-  const colors = getModeColors(theme);
+export function Legend({ hasTrail }: { hasTrail: boolean }) {
+  const colors = getModeColors();
   return (
     <div className="map-key">
       <ul className="legend" aria-label="Warehouse map symbols">

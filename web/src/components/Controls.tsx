@@ -51,7 +51,7 @@ function FailureMarkers({
   failures: readonly FailureEvent[];
   tick: number;
   lastTick: number;
-  onSeek: (target: number) => void;
+  onSeek: (target: number, index: number) => void;
 }) {
   if (failures.length === 0 || lastTick <= 0) return null;
   const { lanes, items } = layoutFailureMarkers(failures, lastTick);
@@ -79,7 +79,7 @@ function FailureMarkers({
             }}
             aria-label={label}
             title={label}
-            onClick={() => onSeek(failure.start)}
+            onClick={() => onSeek(failure.start, index)}
           />
         );
       })}
@@ -145,11 +145,13 @@ function TransportButtons({
 export function Controls({
   state,
   dispatch,
-  failures = [],
+  failures,
+  onFailureSeek,
 }: {
   state: PlaybackState;
   dispatch: Dispatch<PlaybackAction>;
-  failures?: readonly FailureEvent[];
+  failures: readonly FailureEvent[];
+  onFailureSeek: (tick: number, index: number) => void;
 }) {
   return (
     <div className="controls-stack" role="group" aria-label="Playback">
@@ -192,7 +194,7 @@ export function Controls({
           failures={failures}
           tick={state.tick}
           lastTick={state.lastTick}
-          onSeek={(tick) => dispatch({ type: "seek", tick })}
+          onSeek={onFailureSeek}
         />
       </div>
       <p className="caption shortcut-hints">
