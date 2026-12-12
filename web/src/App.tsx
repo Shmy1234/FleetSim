@@ -3,7 +3,6 @@ import type { Fetcher, TraceEntry } from "./data";
 import { BenchmarkPanel } from "./components/BenchmarkPanel";
 import { Replay } from "./components/Replay";
 import { EmptyView, ErrorView, LoadingView } from "./components/StatusViews";
-import type { Theme } from "./palette";
 import { initialPlayback } from "./playback";
 import { buildUrlSearch, parseUrlState } from "./urlState";
 import { useLibrary, useTrace } from "./useSimulationData";
@@ -29,37 +28,6 @@ function TracePicker({
       </select>
     </label>
   );
-}
-
-function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
-  const light = theme === "light";
-  return (
-    <button
-      type="button"
-      className="button theme-toggle"
-      aria-pressed={light}
-      aria-label={light ? "Switch to dark theme" : "Switch to light theme"}
-      onClick={onToggle}
-    >
-      <span className={light ? "theme-icon moon" : "theme-icon sun"} aria-hidden="true" />
-      {light ? "Dark theme" : "Light theme"}
-    </button>
-  );
-}
-
-function useSystemTheme(): Theme {
-  const query = "(prefers-color-scheme: light)";
-  const [theme, setTheme] = useState<Theme>(() =>
-    window.matchMedia?.(query).matches ? "light" : "dark",
-  );
-  useEffect(() => {
-    const media = window.matchMedia?.(query);
-    if (!media) return;
-    const update = () => setTheme(media.matches ? "light" : "dark");
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return theme;
 }
 
 function replaceUrlQuery(search: string) {
@@ -97,9 +65,6 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
     setAttempt((value) => value + 1);
   };
   const library = useLibrary(fetcher, attempt);
-  const systemTheme = useSystemTheme();
-  const [themeOverride, setThemeOverride] = useState(initial.theme);
-  const theme = themeOverride ?? systemTheme;
   const [selected, setSelected] = useState(initial.run);
   const [playerInit, setPlayerInit] = useState({
     tick: initial.tick ?? 0,
@@ -112,18 +77,10 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
   const trace = useTrace(fetcher, active?.file ?? null, attempt);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
-  useEffect(() => {
     replaceUrlQuery(
-      buildUrlSearch(
-        { run: active?.id ?? selected, ...syncedPlayback, theme: themeOverride },
-        window.location.search,
-        true,
-      ),
+      buildUrlSearch({ run: active?.id ?? selected, ...syncedPlayback }, window.location.search),
     );
-  }, [active?.id, selected, syncedPlayback, themeOverride]);
+  }, [active?.id, selected, syncedPlayback]);
 
   const handleSelectRun = (id: string) => {
     setSelected(id);
@@ -154,25 +111,16 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
         </div>
         <nav aria-label="Workspace" className="workspace-nav">
           <a href="#simulation-main">Replay</a>
+          {trace.status === "ready" && <a href="#failure-schedule">Failure schedule</a>}
           {library.status === "ready" && <a href="#comparison">Comparison</a>}
           <a href="#methodology">Methodology</a>
         </nav>
-        <div className="header-actions">
-          <ThemeToggle
-            theme={theme}
-            onToggle={() => setThemeOverride(theme === "dark" ? "light" : "dark")}
-          />
-        </div>
+        <span className="header-version eyebrow">Base version</span>
       </header>
       <main>
         <section className="intro" aria-labelledby="intro-title">
           <div>
-            <p className="eyebrow replay-label">Recorded simulation</p>
             <h1 id="intro-title">Warehouse replay</h1>
-            <p>
-              Follow a robot fleet through seeded disruptions and compare local repair with global
-              replanning.
-            </p>
           </div>
           {active && (
             <TracePicker entries={entries} selected={active.id} onSelect={handleSelectRun} />
@@ -197,7 +145,6 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
                   <Replay
                     key={active?.id}
                     trace={trace.value}
-                    theme={theme}
                     initialTick={playerInit.tick}
                     initialSpeed={playerInit.speed}
                     onSync={handleSyncPlayback}

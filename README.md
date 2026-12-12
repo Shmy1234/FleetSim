@@ -5,7 +5,7 @@
 
 `C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `92 web/tool + 86 native tests`
 
-![FleetSim desktop dark theme replay visualizer showing a steel-slate 16x11 warehouse stage, zoom controls, multi-lane failure timeline, and side-by-side replay metrics and failure schedule](docs/images/dashboard-dark.png)
+![FleetSim replay at tick 69 with the recorded aisle blockage on the 16x11 warehouse grid, the replay rail below the map, and the event inspector, replay metrics and failure schedule on the right](docs/images/dashboard-dark.png)
 
 _Chrome capture of the production build at tick 69 of the seeded `local-1` native replay. The blocked aisle appears on the grid and in the failure schedule. All counters shown are simulated._
 
@@ -95,14 +95,14 @@ In the dashboard:
 3. Press **Play**, change playback speed, scrub to a tick, zoom or fit the warehouse stage (`100%`, `150%`, `200%`), or use keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump).
 4. Click any robot on the grid, pick one in **Inspect robot**, or open the **Robot table** to inspect recorded status, cell coordinates, and goal without relying on the canvas.
 5. Click markers on the multi-lane failure timeline or rows in **Failure schedule** to jump to disruptions as they transition from `Scheduled` to `Active` to `Ended`.
-6. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>`).
+6. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>`).
 7. Compare simulated counters and measured execution time in the planner comparison table.
 
 For a short walkthrough, spend the first 20 seconds on **Watch aisle blockage**, the next 20 inspecting a robot and scrubbing the failure timeline, and the last 20 comparing planning work and measured runtime. The recorded excerpt covers ticks 64-89: cell (0, 7) is first recorded blocked at tick 69 and opens again at tick 89. It shows recorded cells and a recent trail; the trace contains no planned detours. [Video click path](docs/video-notes.md).
 
-| Light theme at 1440 px | Mobile at 375 px |
-|---|---|
-| ![Light replay dashboard](docs/images/dashboard-light.png) | ![Mobile replay dashboard](docs/images/dashboard-mobile.png) |
+| Completion chart and planner comparison at 1440 px | Mobile replay at 390 px | Mobile inspector at 390 px |
+|---|---|---|
+| ![Completion chart and paired planner comparison table](docs/images/dashboard-light.png) | ![Mobile replay with the aisle blockage selected](docs/images/dashboard-mobile.png) | ![Mobile event inspector, replay metrics and failure schedule](docs/images/dashboard-mobile-inspector.png) |
 
 ## Verification & Reproducibility
 

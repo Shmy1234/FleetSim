@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Trace } from "../data";
 import { playbackActionFromKey } from "../keyboard";
-import type { Theme } from "../palette";
 import { initialPlayback, playbackReducer } from "../playback";
 import { recordedBlockage } from "../recordedBlockage";
 import { useReducedMotion, useReplayClock } from "../useReplayMotion";
@@ -10,11 +9,10 @@ import { Controls } from "./Controls";
 import { Legend } from "./Legend";
 import { MetricsPanel } from "./MetricsPanel";
 import { ProgressChart } from "./ProgressChart";
-import { WarehouseStage } from "./WarehouseStage";
+import { RobotInspector, WarehouseStage } from "./WarehouseStage";
 
 interface ReplayProps {
   trace: Trace;
-  theme: Theme;
   initialTick: number;
   initialSpeed: number;
   onSync: (tick: number, speed: number) => void;
@@ -53,12 +51,18 @@ function useReplay({ trace, initialTick, initialSpeed, onSync }: ReplayProps) {
 }
 
 export function Replay(props: ReplayProps) {
-  const { trace, theme } = props;
+  const { trace } = props;
   const { playback, dispatch, reduced, stage } = useReplay(props);
   const [selected, setSelected] = useState<number | null>(null);
+  const [selectedFailure, setSelectedFailure] = useState<number | null>(null);
   const blockage = useMemo(() => recordedBlockage(trace), [trace]);
   const frame = trace.frames[playback.tick] ?? trace.frames[0];
   if (!frame) return null;
+
+  const seekFailure = (tick: number, index: number) => {
+    setSelectedFailure(index);
+    dispatch({ type: "seek", tick });
+  };
 
   return (
     <>
@@ -80,6 +84,7 @@ export function Replay(props: ReplayProps) {
               reduced={reduced}
               onShow={() => {
                 setSelected(blockage.robot);
+                setSelectedFailure(null);
                 dispatch(
                   reduced
                     ? { type: "seek", tick: blockage.blocked }
@@ -92,20 +97,27 @@ export function Replay(props: ReplayProps) {
         <WarehouseStage
           trace={trace}
           frame={frame}
-          theme={theme}
           selection={{ selected, onSelect: setSelected }}
-        >
-          <Controls state={playback} dispatch={dispatch} failures={trace.failures} />
-          <Legend theme={theme} hasTrail={selected !== null} />
-        </WarehouseStage>
+        />
+        <Controls
+          state={playback}
+          dispatch={dispatch}
+          failures={trace.failures}
+          onFailureSeek={seekFailure}
+        />
+        <Legend hasTrail={selected !== null} />
       </section>
-      <MetricsPanel
-        trace={trace}
-        frame={frame}
-        onSeek={(tick) => dispatch({ type: "seek", tick })}
-      />
+      <aside className="replay-inspector" aria-label="Replay inspector">
+        <MetricsPanel
+          trace={trace}
+          frame={frame}
+          onSeek={seekFailure}
+          selectedFailure={selectedFailure}
+        />
+        <RobotInspector frame={frame} selected={selected} onSelect={setSelected} />
+      </aside>
       <div className="layout-full">
-        <ProgressChart trace={trace} tick={playback.tick} theme={theme} />
+        <ProgressChart trace={trace} tick={playback.tick} />
       </div>
     </>
   );

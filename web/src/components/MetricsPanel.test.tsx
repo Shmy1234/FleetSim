@@ -44,7 +44,7 @@ describe("MetricsPanel", () => {
     const button = screen.getByRole("button", { name: /Blocked aisle/ });
     expect(button.getAttribute("aria-current")).toBe("step");
     fireEvent.click(button);
-    expect(onSeek).toHaveBeenCalledWith(1);
+    expect(onSeek).toHaveBeenCalledWith(1, 0);
   });
 
   it("displays an explicit collision notice when recorded collisions are present", () => {

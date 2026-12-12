@@ -21,7 +21,7 @@ export function BlockageReplay({
   return (
     <div className="blockage-replay">
       <button
-        className="button"
+        className="button primary"
         type="button"
         onClick={onShow}
         aria-describedby="blockage-description"

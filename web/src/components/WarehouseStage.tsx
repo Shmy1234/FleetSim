@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { Frame, RobotState, Trace } from "../data";
-import { modeLabels, type Theme } from "../palette";
+import { modeLabels } from "../palette";
 import { GridCanvas } from "./GridCanvas";
 
 const ZOOM_LEVELS = [100, 150, 200] as const;
@@ -30,7 +30,7 @@ function RobotDetails({ robot }: { robot: RobotState }) {
   );
 }
 
-function RobotInspector({
+export function RobotInspector({
   frame,
   selected,
   onSelect,
@@ -108,86 +108,90 @@ function RobotInspector({
 interface StageProps {
   trace: Trace;
   frame: Frame;
-  theme: Theme;
   selection: { selected: number | null; onSelect: (robot: number | null) => void };
-  children: ReactNode;
 }
 
-export function WarehouseStage({ trace, frame, theme, selection, children }: StageProps) {
+export function WarehouseStage({ trace, frame, selection }: StageProps) {
   const { selected, onSelect } = selection;
   const [zoomIndex, setZoomIndex] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
   const zoom = ZOOM_LEVELS[zoomIndex] ?? ZOOM_LEVELS[0];
 
   return (
-    <>
-      <div className="warehouse">
-        <div className="map-toolbar">
-          <span className="eyebrow">Warehouse grid</span>
-          <div className="zoom-controls" role="group" aria-label="Map zoom">
-            <button
-              className="button icon-button"
-              type="button"
-              aria-label="Zoom out"
-              aria-disabled={zoomIndex === 0}
-              onClick={() => setZoomIndex((index) => Math.max(index - 1, 0))}
-            >
-              −
-            </button>
-            <button
-              className="button fit-button"
-              type="button"
-              aria-label={`Fit ${zoom}%, reset warehouse map zoom`}
-              onClick={() => {
-                setZoomIndex(0);
-                if (viewport.current) {
-                  viewport.current.scrollLeft = 0;
-                  viewport.current.scrollTop = 0;
-                }
-              }}
-            >
-              Fit <span>{zoom}%</span>
-            </button>
-            <button
-              className="button icon-button"
-              type="button"
-              aria-label="Zoom in"
-              aria-disabled={zoomIndex === ZOOM_LEVELS.length - 1}
-              onClick={() => setZoomIndex((index) => Math.min(index + 1, ZOOM_LEVELS.length - 1))}
-            >
-              +
-            </button>
-          </div>
+    <div className="warehouse">
+      <div className="map-toolbar">
+        <span className="eyebrow">Warehouse grid</span>
+        <div className="zoom-controls" role="group" aria-label="Map zoom">
+          <button
+            className="button icon-button"
+            type="button"
+            aria-label="Zoom out"
+            aria-disabled={zoomIndex === 0}
+            onClick={() => setZoomIndex((index) => Math.max(index - 1, 0))}
+          >
+            −
+          </button>
+          <button
+            className="button fit-button"
+            type="button"
+            aria-label={`Fit ${zoom}%, reset warehouse map zoom`}
+            onClick={() => {
+              setZoomIndex(0);
+              if (viewport.current) {
+                viewport.current.scrollLeft = 0;
+                viewport.current.scrollTop = 0;
+              }
+            }}
+          >
+            Fit <span>{zoom}%</span>
+          </button>
+          <button
+            className="button icon-button"
+            type="button"
+            aria-label="Zoom in"
+            aria-disabled={zoomIndex === ZOOM_LEVELS.length - 1}
+            onClick={() => setZoomIndex((index) => Math.min(index + 1, ZOOM_LEVELS.length - 1))}
+          >
+            +
+          </button>
         </div>
-        <div
-          ref={viewport}
-          role="region"
-          className="map-viewport"
-          aria-label="Warehouse map"
-          aria-describedby={zoomIndex > 0 ? "pan-hint" : undefined}
-          tabIndex={zoomIndex > 0 ? 0 : -1}
-          onKeyDown={(event) => {
-            if (event.key.startsWith("Arrow") || event.key === " ") event.stopPropagation();
-          }}
-        >
-          <div className="map-boundary" style={{ width: `min(${zoom}%, ${(38 * zoom) / 100}rem)` }}>
-            <GridCanvas
-              trace={trace}
-              frame={frame}
-              theme={theme}
-              selected={selected}
-              onSelect={onSelect}
-            />
-          </div>
-        </div>
-        {zoomIndex > 0 && (
-          <p id="pan-hint" className="caption pan-hint">
-            Scroll the map or use the arrow keys while it is focused.
-          </p>
-        )}
       </div>
-      {children}
-      <RobotInspector frame={frame} selected={selected} onSelect={onSelect} />
-    </>
+      <div
+        ref={viewport}
+        role="region"
+        className="map-viewport"
+        data-zoomed={zoomIndex > 0}
+        aria-label="Warehouse map"
+        aria-describedby={zoomIndex > 0 ? "pan-hint" : undefined}
+        tabIndex={zoomIndex > 0 ? 0 : -1}
+        onKeyDown={(event) => {
+          if (event.key.startsWith("Arrow") || event.key === " ") event.stopPropagation();
+        }}
+      >
+        <div
+          className="map-boundary"
+          style={
+            { "--zoom": zoom / 100, "--map-ratio": trace.width / trace.height } as CSSProperties
+          }
+        >
+          <div className="map-axis map-axis-x" aria-hidden="true">
+            <span>0</span>
+            <span>X</span>
+            <span>{trace.width - 1}</span>
+          </div>
+          <div className="map-axis map-axis-y" aria-hidden="true">
+            <span>0</span>
+            <span>Y</span>
+            <span>{trace.height - 1}</span>
+          </div>
+          <GridCanvas trace={trace} frame={frame} selected={selected} onSelect={onSelect} />
+        </div>
+      </div>
+      {zoomIndex > 0 && (
+        <p id="pan-hint" className="caption pan-hint">
+          Scroll the map or use the arrow keys while it is focused.
+        </p>
+      )}
+    </div>
   );
 }

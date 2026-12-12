@@ -6,7 +6,6 @@ import { benchFixture, manifestFixture, traceFixture } from "./fixtures";
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", window.location.pathname);
-  delete document.documentElement.dataset.theme;
 });
 
 function json(body: unknown): Response {
@@ -197,26 +196,7 @@ describe("App", () => {
     expect(screen.getByRole("img", { name: /Tick 0:/ })).toBeTruthy();
   });
 
-  it("toggles between dark and light themes and syncs the URL", async () => {
-    render(<App fetcher={standardFetcher()} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
-    const toggle = screen.getByRole("button", { name: "Switch to light theme" });
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
-
-    fireEvent.click(toggle);
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(
-      screen.getByRole("button", { name: "Switch to dark theme" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(window.location.search).toContain("theme=light");
-
-    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(window.location.search).not.toContain("theme=light");
-  });
-
-  it("restores run, clamped tick, speed, and theme from URL deep-link state", async () => {
+  it("restores run, clamped tick, and speed from a legacy deep link", async () => {
     render(
       <App
         fetcher={standardFetcher(multiTraceFixture, twoRunManifest)}
@@ -226,7 +206,7 @@ describe("App", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Global replanning" })).toBeTruthy(),
     );
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.location.search).not.toContain("theme=");
     expect(screen.getByRole("img", { name: /Tick 2:/ })).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "16 times playback speed" }).getAttribute("aria-pressed"),
@@ -250,7 +230,19 @@ describe("App", () => {
     expect(screen.getByRole("img", { name: /Tick 1:/ })).toBeTruthy();
     expect(screen.getByText("Ended")).toBeTruthy();
     expect(screen.getByText("Active")).toBeTruthy();
+    expect(scheduleButton.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("Scheduled")).toBeTruthy();
+  });
+
+  it("shows the selected failure in the event inspector side pane", async () => {
+    render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+    const inspector = screen.getByRole("complementary", { name: "Replay inspector" });
+    expect(inspector.textContent).toContain("Breakdown · robot 0Active at tick 0");
+
+    fireEvent.click(screen.getByRole("button", { name: /Jump to slowed robot failure at tick 3/ }));
+    expect(inspector.textContent).toContain("Slowed robot · robot");
+    expect(inspector.textContent).toContain("at tick 3");
   });
 
   it("renders responsive layout classes and accessibility attributes", async () => {
@@ -275,7 +267,7 @@ describe("App", () => {
     expect(screen.getByRole("group", { name: "Failure timeline markers" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Planner comparison table" }).tabIndex).toBe(0);
 
-    expect(container.querySelector(".header-actions")).not.toBeNull();
+    expect(screen.getByRole("complementary", { name: "Replay inspector" })).toBeTruthy();
     expect(container.querySelector(".scrubber-wrap")).not.toBeNull();
     expect(container.querySelector(".failure-markers")).not.toBeNull();
     expect(container.querySelector(".speed-group")).not.toBeNull();
