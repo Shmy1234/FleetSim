@@ -22,9 +22,11 @@
   - Local planner, seed 4, block (0,7) from tick 40 for 100 ticks: returned 200. The trace records the failure and keeps the cell blocked for 100 ticks. Audit: 401 ticks, 170 blocked ticks, 305 replans while blocked, 0 violations.
   - Wall cell (1,1): 400 "not an open warehouse cell". Bad planner: 400.
 
+- Clean install (local clone of this branch into a temp dir, MSVC + Ninja, `-j 1`): `npm ci`, `vite build`, 127 Vitest, CMake configure/build, 90 CTest all passed. `fleetsim_cli --robots 8 --ticks 400 --failures 10 --seed 2 --block 0,7,40,100` reported 0 vertex and 0 edge collisions. Linux/CI clean install not run here.
+
 ## Next gate
 
-- Clean-install and packaging check from a fresh clone. CI artifact for the built web app and engine.
+- Packaging: CI artifact for the built web app and engine; Linux clean install in CI.
 - Online CPU host for the engine API. Static hosting serves replay, 3D and audit; injection then reports that the API is unavailable.
 - Manual screen-reader and keyboard walkthrough of the 3D controls and fault form. Refreshed screenshots.
 - Tooling note: in plain Git Bash `./verify` fails its CMake steps because cmake is only on PATH inside the VS developer shell.
