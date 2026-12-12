@@ -43,3 +43,11 @@
 - [Ubuntu PR run 49031026342](https://github.com/Shmy1234/FleetSim/actions/runs/49031026342) passed. Downloaded verify-evidence reports the same 128 web and 90 native passes on the PR merge commit 845e53a.
 - Both ZIPs matched their SHA-256 sidecars. Windows d2ef3a7e627f186ff3db6717f2e01b9c0b90cea60f48f68aed5db3940e7b1e02 passed locally. The downloaded FleetSim-linux ZIP f48d9ff1c1c7c60327f799e74899e4f222e032f9a49976791977c4bd79f36497 passed under WSL Ubuntu 24.04 with CI's Node 26.13.1. Each archive passed the packaged replay and HTTP smoke checks and both planners produced 401 frames with replanning, no collisions and zero final deadlocks in the tested scenario.
 - Open work includes manual screen-reader review, OS-level reduced-motion testing and verification of an online engine host. Engine checks used loopback only. No deployment was performed.
+
+
+## 2026-12-12: targeted design fixes
+
+- Aligned `web/src/styles.css` to the `fleetsim` palette in `PALETTES.json` (`--text-secondary: #57665a` alongside `#e7e9df` canvas, `#f6f7f1` surface, `#202a24` ink, `#365a41` accent, `#c1c9bc` divider).
+- Replaced all 10 uppercase letter-spaced micro-label rules across `web/src/styles.css` and `web/src/dashboard.css` (`Warehouse replay`, `Event inspector`, `Replay metrics`, `Replay audit`, `Failure schedule`, chips, table headers, and detail labels) with sentence-case body typography.
+- Regenerated `docs/images/` screenshots at 1440x900 and 390x844.
+- Verified with `npm test` (128 passed, 0 failed across 18 files), `npm run build` (`vite build`), and `GUARD_BASE=origin/main python scripts/guard.py`.
