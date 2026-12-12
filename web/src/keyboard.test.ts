@@ -41,6 +41,11 @@ describe("playbackActionFromKey", () => {
     expect(playbackActionFromKey({ key: "Home", target: textarea })).toBe(null);
   });
 
+  it("defers Space to the focused robot table disclosure", () => {
+    const summary = document.createElement("summary");
+    expect(playbackActionFromKey({ key: " ", code: "Space", target: summary })).toBe(null);
+  });
+
   it("defers Space to focused buttons while allowing navigation arrows", () => {
     const button = document.createElement("button");
     expect(playbackActionFromKey({ key: " ", code: "Space", target: button })).toBe(null);
