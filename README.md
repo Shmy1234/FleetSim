@@ -1,18 +1,82 @@
-# FleetSim
+# FleetSim | Failure recovery, one robot and one tick at a time
 
-**Explore how a warehouse robot fleet responds when robots break down and aisles fail.** A seeded C++20 simulation compares local repair with global replanning; a React dashboard replays the resulting traces and explains their cost.
+**A failed robot can block an aisle, delay an entire fleet and create a wait cycle.**
+**FleetSim compares local repair with global replanning in a seeded C++20 engine, then makes every recorded tick and planning cost inspectable.**
 
-Warehouse failures affect more than one robot: a stopped agent can block an aisle, delay tasks and create a wait cycle. FleetSim makes those interactions inspectable, with conflict-free movement resolution and an independent collision checker.
+`C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `92 web/tool + 86 native tests`
 
 ![FleetSim desktop dark theme replay visualizer showing a steel-slate 16x11 warehouse stage, zoom controls, multi-lane failure timeline, and side-by-side replay metrics and failure schedule](docs/images/dashboard-dark.png)
 
 _Chrome capture of the production build at tick 69 of the seeded `local-1` native replay. The blocked aisle appears on the grid and in the failure schedule. All counters shown are simulated._
 
-| Light theme (1440px)                                                               | Mobile layout (375px)                                                                 |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| ![FleetSim desktop light theme replay visualizer](docs/images/dashboard-light.png) | ![FleetSim mobile replay visualizer at 375px width](docs/images/dashboard-mobile.png) |
+## Headline Performance & Verification Metrics
 
-## Try the demo
+Native C++ results from `node tools/report.mjs web/public/data/bench.json` after `node tools/demo.mjs --no-serve` on 2026-12-11: MSVC 14.44 Release build with Ninja on an AMD Ryzen 7 5825U under Windows 11. Scenario: 8 robots, 400 ticks, 10 scheduled failures, seeds 1 to 5 for both planners. Values are mean +/- sample standard deviation.
+
+| Metric             | Provenance | Local repair        | Global replanning  |
+| ------------------ | ---------- | ------------------- | ------------------ |
+| Tasks completed    | simulated  | 95.4 +/- 1.9        | 94.0 +/- 4.6       |
+| Robots replanned   | simulated  | 576.2 +/- 123.5     | 809.8 +/- 144.9    |
+| Search expansions  | simulated  | 24273.0 +/- 10733.7 | 18209.8 +/- 5969.2 |
+| Robot wait ticks   | simulated  | 266.0 +/- 126.2     | 303.4 +/- 112.7    |
+| Deadlocks detected | simulated  | 0.0 +/- 0.0         | 0.0 +/- 0.0        |
+| Collisions         | simulated  | 0.0 +/- 0.0         | 0.0 +/- 0.0        |
+| Wall time (ms)     | measured   | 91.2 +/- 35.1       | 72.7 +/- 24.8      |
+
+The simulated rows are deterministic for these seeds: a second run reproduced them exactly. Wall time is measured per run by `fleetsim_bench` and varies between runs and machines; an earlier run on the same machine gave 90.1 +/- 31.1 ms and 81.8 +/- 36.8 ms. The dashboard reads the same `bench.json` and adds the paired difference (local minus global on the same seed).
+
+Local repair replanned fewer robots than global replanning on all five seeds, and used more search expansions on four of five. Task completion overlaps within one standard deviation. Five seeds on one map do not establish a general planner advantage, and these grid simulations say nothing about physical robots. Hardware, compiler, map, seed and failure mix affect results; use the same build and scenarios for a comparison.
+
+
+Reproduce the native traces, five-seed paired benchmark and exact report table:
+
+```sh
+node tools/demo.mjs --no-serve
+node tools/report.mjs web/public/data/bench.json
+```
+
+| Verification | Recorded result | Provenance |
+|---|---|---|
+| Web and orchestration | 92 tests pass | measured locally |
+| Native engine | 86 CTest cases pass | measured locally |
+| Trace safety across all 10 benchmark runs | 0 collisions; 0 deadlocks | simulated, independent checker and wait-cycle detector |
+| Production UI | Zero axe violations and horizontal overflow at 1440 px and 375 px, both themes | measured, scripted Playwright checks |
+
+[Verification record](docs/design/v3-verification.md) and [current evidence](PROGRESS.md) describe coverage. Manual screen-reader validation and owner acceptance remain pending.
+
+## Key Engineering Highlights & Tradeoffs
+
+- **Space-time A* with reservations.** Prioritized planning coordinates cells across ticks. Local repair limits which robots are replanned; the global policy provides a same-seed comparator. Fewer replanned robots did not mean less search work or lower wall time in this benchmark.
+- **Recovery with independent safety checks.** Seeded breakdowns, blocked aisles and slowdowns feed execution-time conflict resolution. A separate checker detects vertex and edge collisions, and wait-cycle detection exposes deadlocks.
+- **One engine, inspectable evidence.** C++ owns ticks and injected randomness; the native benchmark runner measures elapsed wall time outside the core. The browser replays JSON rather than implementing another simulator.
+- **Publish only complete data.** The demo runner validates staged traces and benchmark output before publishing. The report rejects inconsistent scenario metadata and duplicate or missing policy/seed pairs; benchmark loading failure does not block replay.
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    Inputs[Map and seeded tasks / failures] --> Core[C++ simulation]
+    Core --> Plan[Reservations and space-time A*]
+    Plan --> Policy[Local repair or global replanning]
+    Policy --> Moves[Conflict-free movement]
+    Moves --> Checks[Independent collision and deadlock checks]
+    Checks --> Core
+    Core --> JSON[Trace and metrics JSON]
+    Bench[Paired-seed benchmark runner] --> Core
+    JSON --> Web[React / TypeScript replay dashboard]
+    JSON --> Report[Markdown results report]
+```
+
+The browser consumes engine output; it does not reimplement the simulation. The core owns simulated ticks and injected randomness. The native benchmark runner measures elapsed wall time outside the core. See [architecture](docs/architecture.md) for module boundaries and tick order.
+
+| Boundary | Real modules | Responsibility |
+|---|---|---|
+| Planning | [path_search.cpp](src/path_search.cpp), [reservation_table.cpp](src/reservation_table.cpp), [replan_policy.cpp](src/replan_policy.cpp) | Space-time search, reservations and recovery policy |
+| Execution and safety | [simulation.cpp](src/simulation.cpp), [movement.cpp](src/movement.cpp), [collision_checker.cpp](src/collision_checker.cpp), [deadlock_detector.cpp](src/deadlock_detector.cpp) | Tick order, movement conflicts and independent checks |
+| Evidence pipeline | [demo.mjs](tools/demo.mjs), [report.mjs](tools/report.mjs), [build-manifest.mjs](tools/build-manifest.mjs) | Native generation, paired report and trace manifest |
+| Replay | [App.tsx](web/src/App.tsx), [recordedBlockage.ts](web/src/recordedBlockage.ts) | Accessible inspection and recorded failure walkthrough |
+
+## 60-Second Interactive Demo
 
 Use the included devcontainer, or install Node.js 22+, CMake 3.20+ and a C++20 compiler. On Windows, use a developer shell with the compiler available. From the repository root:
 
@@ -34,70 +98,13 @@ In the dashboard:
 6. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>`).
 7. Compare simulated counters and measured execution time in the planner comparison table.
 
-**Verification status:** the production build, 92 web and tool tests, and 86 native CTest cases passed locally. Playwright found zero axe violations or horizontal overflow at 1440 px and 375 px in both themes. Keyboard and reduced-motion checks passed. See the [v3 verification record](docs/design/v3-verification.md) for test coverage. The [simulation spec](docs/spec.md) remains a draft awaiting owner approval.
+For a short walkthrough, spend the first 20 seconds on **Watch aisle blockage**, the next 20 inspecting a robot and scrubbing the failure timeline, and the last 20 comparing planning work and measured runtime. The recorded excerpt covers ticks 64-89: cell (0, 7) is first recorded blocked at tick 69 and opens again at tick 89. It shows recorded cells and a recent trail; the trace contains no planned detours. [Video click path](docs/video-notes.md).
 
-## What is implemented
+| Light theme at 1440 px | Mobile at 375 px |
+|---|---|
+| ![Light replay dashboard](docs/images/dashboard-light.png) | ![Mobile replay dashboard](docs/images/dashboard-mobile.png) |
 
-- A generated warehouse grid, seeded task stream and seeded breakdown, blocked-aisle and slowdown schedules.
-- Space-time A* with reservations and prioritized planning, with global replanning and failure-aware local repair policies.
-- Execution-time conflict resolution, independent vertex/edge collision checking and wait-cycle deadlock detection.
-- JSON metrics, frame-by-frame replay traces and paired-seed benchmark output.
-- A steel-slate dark and warm-paper light replay workspace with a theme-aware 2D warehouse stage, zoom/fit controls, robot inspector and accessible robot table, bounded playback controls with visibility pause, keyboard shortcuts, non-overlapping multi-lane failure timeline markers, completion chart, URL deep-link state, methodology summary and responsive planner comparison table. Loading, empty and retryable error states are covered by tests; benchmark failures do not block replay.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Inputs[Map and seeded tasks / failures] --> Core[C++ simulation]
-    Core --> Plan[Reservations and space-time A*]
-    Plan --> Policy[Local repair or global replanning]
-    Policy --> Moves[Conflict-free movement]
-    Moves --> Checks[Independent collision and deadlock checks]
-    Checks --> Core
-    Core --> JSON[Trace and metrics JSON]
-    Bench[Paired-seed benchmark runner] --> Core
-    JSON --> Web[React / TypeScript replay dashboard]
-    JSON --> Report[Markdown results report]
-```
-
-The browser consumes engine output; it does not reimplement the simulation. The core owns simulated ticks and injected randomness. The native benchmark runner measures elapsed wall time outside the core. See [architecture](docs/architecture.md) for module boundaries and tick order.
-
-## Reproduce results
-
-```sh
-node tools/demo.mjs --no-serve
-node tools/report.mjs web/public/data/bench.json
-```
-
-The report prints a deterministic Markdown table with mean and sample standard deviation, validating scenario metadata and confirming that every seed has unique local and global runs. Traces and benchmark JSON go to the ignored `web/public/data/` directory; intermediate generation files stay in ignored `artifacts/`. The runner validates staged trace and benchmark outputs and publishes data only after all runs succeed.
-
-Results below come from `node tools/report.mjs web/public/data/bench.json` after `node tools/demo.mjs --no-serve` on 2026-12-11: MSVC 14.44 Release build with Ninja on an AMD Ryzen 7 5825U under Windows 11. Scenario: 8 robots, 400 ticks, 10 scheduled failures, seeds 1 to 5 for both planners. Values are mean +/- sample standard deviation.
-
-| Metric             | Provenance | Local repair        | Global replanning  |
-| ------------------ | ---------- | ------------------- | ------------------ |
-| Tasks completed    | simulated  | 95.4 +/- 1.9        | 94.0 +/- 4.6       |
-| Robots replanned   | simulated  | 576.2 +/- 123.5     | 809.8 +/- 144.9    |
-| Search expansions  | simulated  | 24273.0 +/- 10733.7 | 18209.8 +/- 5969.2 |
-| Robot wait ticks   | simulated  | 266.0 +/- 126.2     | 303.4 +/- 112.7    |
-| Deadlocks detected | simulated  | 0.0 +/- 0.0         | 0.0 +/- 0.0        |
-| Collisions         | simulated  | 0.0 +/- 0.0         | 0.0 +/- 0.0        |
-| Wall time (ms)     | measured   | 91.2 +/- 35.1       | 72.7 +/- 24.8      |
-
-The simulated rows are deterministic for these seeds: a second run reproduced them exactly. Wall time is measured per run by `fleetsim_bench` and varies between runs and machines; an earlier run on the same machine gave 90.1 +/- 31.1 ms and 81.8 +/- 36.8 ms. The dashboard reads the same `bench.json` and adds the paired difference (local minus global on the same seed).
-
-Local repair replanned fewer robots than global replanning on all five seeds, and used more search expansions on four of five. Task completion overlaps within one standard deviation. Five seeds on one map do not establish a general planner advantage, and these grid simulations say nothing about physical robots. Hardware, compiler, map, seed and failure mix affect results; use the same build and scenarios for a comparison.
-
-For custom scenarios, run the native executables built in `build/demo/` (or `build/demo/Release/` on Windows):
-
-```sh
-build/demo/fleetsim_cli --planner local --robots 6 --ticks 300 --seed 7 --failures 6 --trace web/public/data/trace-local-7.json
-build/demo/fleetsim_bench --robots 6 --ticks 300 --failures 6 --seeds 5
-node tools/build-manifest.mjs web/public/data
-```
-
-The benchmark prints JSON to stdout; save it as `web/public/data/bench.json` when updating the browser comparison. Regenerate all traces with the same scenario settings to keep comparisons meaningful.
-
-## Development and checks
+## Verification & Reproducibility
 
 ```sh
 npm ci
@@ -110,6 +117,32 @@ npm run build
 
 `npm run dev` alone shows the empty state until native data is generated. In the devcontainer or Linux CI, `./verify --fast` also runs documentation/hygiene checks, builds C++ with CMake and runs CTest. C++ tests fetch pinned GoogleTest from GitHub. [Environment details](docs/environment.md) and [current verification evidence](PROGRESS.md) describe the toolchain requirements and remaining gaps.
 
-## Limitations
+```sh
+python scripts/guard.py docs
+python scripts/guard.py hygiene
+```
+
+The recorded local pass comprises **92 web/tool tests and 86 native CTest cases**. `npm run format:check` checks `web/`; README formatting can be checked separately with `npx prettier --check README.md`. Playwright also exercised reduced motion, keyboard controls, viewport pause, forced colors and retryable loading states; those checks do not establish accessibility conformance.
+
+```sh
+node tools/demo.mjs --no-serve
+node tools/report.mjs web/public/data/bench.json
+```
+
+The report prints a deterministic Markdown table with mean and sample standard deviation, validating scenario metadata and confirming that every seed has unique local and global runs. Traces and benchmark JSON go to the ignored `web/public/data/` directory; intermediate generation files stay in ignored `artifacts/`. The runner validates staged trace and benchmark outputs and publishes data only after all runs succeed.
+
+
+
+For custom scenarios, run the native executables built in `build/demo/` (or `build/demo/Release/` on Windows):
+
+```sh
+build/demo/fleetsim_cli --planner local --robots 6 --ticks 300 --seed 7 --failures 6 --trace web/public/data/trace-local-7.json
+build/demo/fleetsim_bench --robots 6 --ticks 300 --failures 6 --seeds 5
+node tools/build-manifest.mjs web/public/data
+```
+
+The benchmark prints JSON to stdout; save it as `web/public/data/bench.json` when updating the browser comparison. Regenerate all traces with the same scenario settings to keep comparisons meaningful.
+
+## Scope & Limitations
 
 This is a discrete grid simulation, with no physics, sensors, physical-robot validation or claim of warehouse deployment. Prioritized planning is not an optimal MAPF solver. Rolling-horizon CBS, live WASM execution, interactive failure injection and a defined recovery-time metric are not implemented. Manual screen-reader walkthroughs and owner acceptance tests remain pending.
