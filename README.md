@@ -27,13 +27,14 @@ The default **simulated scenario** uses 8 robots, 400 ticks and 10 scheduled fai
 In the dashboard:
 
 1. Choose local repair or global replanning in **Compare a run**, or toggle between **Dark theme** and **Light theme** (respecting system color-scheme preference by default).
-2. Press **Play**, change playback speed, scrub to a tick, zoom or fit the warehouse stage (`100%`, `150%`, `200%`), or use keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump).
-3. Click any robot on the grid, pick one in **Inspect robot**, or open the **Robot table** to inspect recorded status, cell coordinates, and goal without relying on the canvas.
-4. Click markers on the multi-lane failure timeline or rows in **Failure schedule** to jump to disruptions as they transition from `Scheduled` to `Active` to `Ended`.
-5. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>`).
-6. Compare simulated counters and measured execution time in the results table once native benchmarks are generated.
+2. Press **Watch aisle blockage** to play the recorded ticks around the first blocked aisle in the run, with the nearest moving robot selected and its recent recorded cells drawn as a trail. The excerpt stops when the aisle is recorded open again. With reduced motion it shows the first blocked frame instead.
+3. Press **Play**, change playback speed, scrub to a tick, zoom or fit the warehouse stage (`100%`, `150%`, `200%`), or use keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump).
+4. Click any robot on the grid, pick one in **Inspect robot**, or open the **Robot table** to inspect recorded status, cell coordinates, and goal without relying on the canvas.
+5. Click markers on the multi-lane failure timeline or rows in **Failure schedule** to jump to disruptions as they transition from `Scheduled` to `Active` to `Ended`.
+6. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>`).
+7. Compare simulated counters and measured execution time in the planner comparison table.
 
-**Verification status:** the production build, 87 web and tool tests, and 86 native CTest cases passed locally. Playwright found zero axe violations or horizontal overflow at 1440 px and 375 px in both themes. Keyboard and reduced-motion checks passed. See the [v3 verification record](docs/design/v3-verification.md) for test coverage. The [simulation spec](docs/spec.md) remains a draft awaiting owner approval.
+**Verification status:** the production build, 92 web and tool tests, and 86 native CTest cases passed locally. Playwright found zero axe violations or horizontal overflow at 1440 px and 375 px in both themes. Keyboard and reduced-motion checks passed. See the [v3 verification record](docs/design/v3-verification.md) for test coverage. The [simulation spec](docs/spec.md) remains a draft awaiting owner approval.
 
 ## What is implemented
 
@@ -70,13 +71,21 @@ node tools/report.mjs web/public/data/bench.json
 
 The report prints a deterministic Markdown table with mean and sample standard deviation, validating scenario metadata and confirming that every seed has unique local and global runs. Traces and benchmark JSON go to the ignored `web/public/data/` directory; intermediate generation files stay in ignored `artifacts/`. The runner validates staged trace and benchmark outputs and publishes data only after all runs succeed.
 
-| Result                                                          | Provenance | Current evidence                                       |
-| --------------------------------------------------------------- | ---------- | ------------------------------------------------------ |
-| Completed tasks, replanning work, search expansions, wait ticks | Simulated  | Pending native execution; produced by `fleetsim_bench` |
-| Collision and deadlock counts                                   | Simulated  | Pending native execution; produced by `fleetsim_bench` |
-| Wall time per run in milliseconds                               | Measured   | Not measured here; produced by `fleetsim_bench`        |
+Results below come from `node tools/report.mjs web/public/data/bench.json` after `node tools/demo.mjs --no-serve` on 2026-12-11: MSVC 14.44 Release build with Ninja on an AMD Ryzen 7 5825U under Windows 11. Scenario: 8 robots, 400 ticks, 10 scheduled failures, seeds 1 to 5 for both planners. Values are mean +/- sample standard deviation.
 
-No native results are checked in or inferred from test fixtures. A planner advantage has not been established. Hardware, compiler, map, seed and failure mix affect results; use the same build and scenarios for a comparison.
+| Metric             | Provenance | Local repair        | Global replanning  |
+| ------------------ | ---------- | ------------------- | ------------------ |
+| Tasks completed    | simulated  | 95.4 +/- 1.9        | 94.0 +/- 4.6       |
+| Robots replanned   | simulated  | 576.2 +/- 123.5     | 809.8 +/- 144.9    |
+| Search expansions  | simulated  | 24273.0 +/- 10733.7 | 18209.8 +/- 5969.2 |
+| Robot wait ticks   | simulated  | 266.0 +/- 126.2     | 303.4 +/- 112.7    |
+| Deadlocks detected | simulated  | 0.0 +/- 0.0         | 0.0 +/- 0.0        |
+| Collisions         | simulated  | 0.0 +/- 0.0         | 0.0 +/- 0.0        |
+| Wall time (ms)     | measured   | 91.2 +/- 35.1       | 72.7 +/- 24.8      |
+
+The simulated rows are deterministic for these seeds: a second run reproduced them exactly. Wall time is measured per run by `fleetsim_bench` and varies between runs and machines; an earlier run on the same machine gave 90.1 +/- 31.1 ms and 81.8 +/- 36.8 ms. The dashboard reads the same `bench.json` and adds the paired difference (local minus global on the same seed).
+
+Local repair replanned fewer robots than global replanning on all five seeds, and used more search expansions on four of five. Task completion overlaps within one standard deviation. Five seeds on one map do not establish a general planner advantage, and these grid simulations say nothing about physical robots. Hardware, compiler, map, seed and failure mix affect results; use the same build and scenarios for a comparison.
 
 For custom scenarios, run the native executables built in `build/demo/` (or `build/demo/Release/` on Windows):
 
