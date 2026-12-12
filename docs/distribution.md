@@ -1,0 +1,9 @@
+# FleetSim local replay
+
+Extract the entire ZIP on the platform it was built for. Install Node.js 22 or newer. In the extracted folder run `node start.mjs`, then open the printed loopback URL. Stop with Ctrl+C. No npm install, remote service or administrator privileges are needed. On Linux use `chmod +x fleetsim_cli` if your extractor dropped execute permissions.
+
+Tab to camera buttons and use Space or Enter. Plan switches to the overhead grid. Inspect robot gives text details. Outside form fields, use Left and Right to step, Home and End to jump, and Space on the page to play or pause.
+
+Try aisle X 0, Y 7, start 40 and duration 100. Run the engine and inspect the replay audit. A shelf such as 1,1 is rejected. The server accepts one simulation at a time. If the engine is unavailable, re-extract the complete archive. Recorded replays remain usable.
+
+Simulation results are illustrative. Benchmark time was measured on the build machine. FleetSim is Apache-2.0 licensed. See LICENSE and notices for bundled React, React DOM and Scheduler terms.

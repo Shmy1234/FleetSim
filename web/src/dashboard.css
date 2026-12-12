@@ -1,10 +1,12 @@
 .app {
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr;
 }
 
 main {
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: 1720px;
   margin: 0 auto;
@@ -215,6 +217,7 @@ main {
 }
 
 .map-toolbar {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1237,4 +1240,62 @@ main {
   select {
     border: 1px solid CanvasText;
   }
+}
+
+.view-toggle,
+.scene-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.view-toggle .button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.scene-3d {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.scene-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 600;
+  touch-action: none;
+  cursor: grab;
+  background: var(--surface, transparent);
+}
+
+.fault-injector {
+  margin-top: 1rem;
+}
+
+.fault-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.fault-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.fault-field input {
+  width: 7rem;
+  min-height: 2.5rem;
+  font: inherit;
+}
+
+.engine-run-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
 }

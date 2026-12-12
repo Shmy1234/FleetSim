@@ -9,6 +9,12 @@
 
 namespace fleetsim {
 
+struct BlockedAisle {
+  Cell cell{};
+  Tick start{0};
+  Tick duration{0};
+};
+
 struct CliOptions {
   PlannerKind planner{PlannerKind::LocalRepair};
   int robots{6};
@@ -18,6 +24,7 @@ struct CliOptions {
   int interval{4};
   int seeds{5};
   std::string trace_path;
+  std::vector<BlockedAisle> blocks;
 };
 
 struct ScenarioOutput {
@@ -27,6 +34,7 @@ struct ScenarioOutput {
 
 std::optional<CliOptions> parse_arguments(const std::vector<std::string>& arguments);
 std::string usage();
+std::string scenario_error(const CliOptions& options);
 ScenarioOutput run_scenario(const CliOptions& options);
 std::string planner_name(PlannerKind planner);
 

@@ -6,6 +6,8 @@ import { EmptyView, ErrorView, LoadingView } from "./components/StatusViews";
 import { initialPlayback } from "./playback";
 import { buildUrlSearch, parseUrlState } from "./urlState";
 import { useLibrary, useTrace } from "./useSimulationData";
+import { FaultInjector } from "./components/FaultInjector";
+import type { Trace } from "./data";
 
 function TracePicker({
   entries,
@@ -59,6 +61,7 @@ function Methods() {
 export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearch?: string }) {
   const initial = useRef(parseUrlState(initialSearch ?? window.location.search)).current;
   const [attempt, setAttempt] = useState(0);
+  const [engineRun, setEngineRun] = useState<{ trace: Trace; label: string } | null>(null);
   const targetRef = useRef<HTMLElement>(null);
   const retry = () => {
     targetRef.current?.focus();
@@ -141,13 +144,36 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
                 {trace.status === "loading" && <LoadingView />}
                 {trace.status === "empty" && <EmptyView onRetry={retry} />}
                 {trace.status === "error" && <ErrorView message={trace.message} onRetry={retry} />}
-                {trace.status === "ready" && (
+                {trace.status === "ready" && engineRun && (
+                  <>
+                    <div className="panel engine-run-banner" role="status">
+                      <span>{engineRun.label} · simulated</span>
+                      <button type="button" className="button" onClick={() => setEngineRun(null)}>
+                        Back to recorded run
+                      </button>
+                    </div>
+                    <Replay
+                      key={engineRun.label}
+                      trace={engineRun.trace}
+                      initialTick={0}
+                      initialSpeed={playerInit.speed}
+                      onSync={() => undefined}
+                    />
+                  </>
+                )}
+                {trace.status === "ready" && !engineRun && (
                   <Replay
                     key={active?.id}
                     trace={trace.value}
                     initialTick={playerInit.tick}
                     initialSpeed={playerInit.speed}
                     onSync={handleSyncPlayback}
+                  />
+                )}
+                {trace.status === "ready" && (
+                  <FaultInjector
+                    trace={trace.value}
+                    onTrace={(value, label) => setEngineRun({ trace: value, label })}
                   />
                 )}
               </div>

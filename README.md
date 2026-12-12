@@ -3,7 +3,13 @@
 **A failed robot can block an aisle, delay an entire fleet and create a wait cycle.**
 **FleetSim compares local repair with global replanning in a seeded C++20 engine, then makes every recorded tick and planning cost inspectable.**
 
-`C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `92 web/tool + 86 native tests`
+`C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `127 web/tool + 90 native tests`
+
+## Local distribution
+
+Extract the platform ZIP and run `node start.mjs` with Node 22+. Open the printed URL for the 3D view, Plan fallback and live C++ fault injection. See [keyboard and launcher instructions](docs/distribution.md).
+
+To build from source, use Python 3.11+, Node 22+, CMake 3.20+ and a C++20 compiler in a developer shell. Run `npm ci` then `python tools/release.py`. The script regenerates both replays and the benchmark, builds the web app, then tests a temporary extraction before publishing the ZIP and SHA-256 under `artifacts/release/`. Archive order and timestamps are fixed. Measured benchmark times and native builds can change the digest.
 
 ![FleetSim replay at tick 69 with the recorded aisle blockage on the 16x11 warehouse grid, the replay rail below the map, and the event inspector, replay metrics and failure schedule on the right](docs/images/dashboard-dark.png)
 
@@ -37,8 +43,8 @@ node tools/report.mjs web/public/data/bench.json
 
 | Verification | Recorded result | Provenance |
 |---|---|---|
-| Web and orchestration | 92 tests pass | measured locally |
-| Native engine | 86 CTest cases pass | measured locally |
+| Web and orchestration | 127 tests pass | measured locally |
+| Native engine | 90 CTest cases pass | measured locally |
 | Trace safety across all 10 benchmark runs | 0 collisions; 0 deadlocks | simulated, independent checker and wait-cycle detector |
 | Production UI | Zero axe violations and horizontal overflow at 1440 px and 375 px, both themes | measured, scripted Playwright checks |
 
@@ -122,7 +128,7 @@ python scripts/guard.py docs
 python scripts/guard.py hygiene
 ```
 
-The recorded local pass comprises **92 web/tool tests and 86 native CTest cases**. `npm run format:check` checks `web/`; README formatting can be checked separately with `npx prettier --check README.md`. Playwright also exercised reduced motion, keyboard controls, viewport pause, forced colors and retryable loading states; those checks do not establish accessibility conformance.
+The recorded local pass comprises **127 web/tool tests and 90 native CTest cases**. `npm run format:check` checks `web/`; README formatting can be checked separately with `npx prettier --check README.md`. Playwright also exercised reduced motion, keyboard controls, viewport pause, forced colors and retryable loading states; those checks do not establish accessibility conformance.
 
 ```sh
 node tools/demo.mjs --no-serve

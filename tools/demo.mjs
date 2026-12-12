@@ -117,6 +117,7 @@ function buildEngine(root, run) {
     build,
     "-DCMAKE_BUILD_TYPE=Release",
     "-DFLEETSIM_BUILD_TESTS=OFF",
+    "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded",
   ]);
   run("cmake", [
     "--build",

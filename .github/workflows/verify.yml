@@ -13,6 +13,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: "1"
+      VITEST_MIN_FORKS: "1"
+      VITEST_MAX_FORKS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +48,13 @@ jobs:
           GUARD_ALLOW_PROTECTED: ${{ contains(github.event.pull_request.labels.*.name, 'protected-change') && '1' || '0' }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then ./verify --full; else ./verify --fast; fi
+      - name: Build and smoke-test extracted Linux distribution
+        run: python tools/release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FleetSim-linux
+          path: artifacts/release/FleetSim-linux.zip*
+          if-no-files-found: error
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -12,6 +12,11 @@ int main(int argc, char** argv) {
     std::cerr << fleetsim::usage();
     return 2;
   }
+  const std::string error = fleetsim::scenario_error(*options);
+  if (!error.empty()) {
+    std::cerr << error;
+    return 2;
+  }
   const fleetsim::ScenarioOutput output = fleetsim::run_scenario(*options);
   if (!options->trace_path.empty()) {
     std::ofstream trace(options->trace_path);
