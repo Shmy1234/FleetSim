@@ -206,13 +206,26 @@ main {
 }
 
 .stage-heading {
-  align-items: baseline;
+  align-items: start;
 }
 
 .stage-meta {
   margin-top: var(--space-1);
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+.blockage-replay {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.trail-key {
+  display: inline-block;
+  width: 1rem;
+  border-top: 3px solid;
+  vertical-align: middle;
 }
 
 .warehouse {

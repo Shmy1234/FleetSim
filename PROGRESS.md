@@ -2,22 +2,22 @@
 
 ## Current state
 
-The v3 warehouse replay redesign is verified on `agent/v3-design`. The warehouse stage and failure schedule sit side by side on desktop. On mobile the transport sits directly below the grid. Steel-slate and warm-paper themes share semantic tokens. Both themes follow system preference until a user selects a theme.
+v4 on `agent/v4-polish` adds a recorded aisle-blockage walkthrough to the replay and puts the native benchmark results in the README. Following the owner's video focus, the scope is the demo path, labeled results and notes for the walkthrough.
 
 ## Changes
 
-- Added fit and zoom controls, keyboard panning, robot selection, a robot inspector and a keyboard-operable robot table. Grid positions, goals and blocked cells come from native traces.
-- Grouped failure markers in separate lanes. Replay controls include reset and pause playback in hidden tabs. The completion chart follows the playhead.
-- Exposed independent collision-checker results next to replay counters. Retained separate simulated and measured labels in the paired-seed comparison.
-- Added workspace navigation and methodology, updated loading and recovery states, and refreshed the README captures with a recorded blockage.
-- Fixed the robot-table disclosure so Space opens it without playing the replay.
+- **Watch aisle blockage** plays ticks 64 to 89 of the recorded trace around the first blocked aisle. It selects the nearest moving robot and draws its recent recorded cells as a trail. The excerpt stops when the aisle is recorded open again. Under reduced motion it shows the first blocked frame as a still, and the regular Play control stays available. Choreography and rejected ideas: [motion sheet](docs/design/motion.md).
+- The replay clock pauses when the stage leaves the viewport or the tab is hidden. Replay shortcuts respond only while the stage is visible.
+- The README results table now holds the `tools/report.mjs` output for the five-seed native benchmark, labeled simulated or measured, with the build and machine for wall time. Simulated values reproduced exactly on a second run. Wall time varied between runs.
+- [Video notes](docs/video-notes.md) give the demo command, click path, five labeled numbers with sources and the design idea to highlight.
+- README captures were refreshed with the same filenames and capture settings.
 
 ## Verification
 
-- `./verify --fast` and `./verify --full` passed in the Visual Studio Build Tools environment. Prettier and TypeScript passed, as did 87 Vitest tests and 86 native CTest cases.
-- `npm run build` passed. The production build had zero axe violations, browser errors or horizontal overflow in Chrome at 1440 px and 375 px in both themes. Additional checks covered 320 px dark and 768 px light, keyboard, reduced motion, and loading, empty and retryable error states. See the [verification record](docs/design/v3-verification.md).
+- `./verify --fast` passed in the Visual Studio Build Tools shell: Prettier, TypeScript, 92 Vitest tests, the native CMake build and 86 CTest cases.
+- Playwright with installed Chrome and axe on the production build reported zero axe violations, console errors or horizontal overflow at 1440 px and 375 px in both themes, and at 320 px and 720 px. Reduced motion, viewport pause, the excerpt end frame, keyboard tab order, accessible names, theme switching, and the slow, error, empty and empty-trace states were also checked. Under forced colors, computed colors resolve to system colors. The dashboard comparison table matches `tools/report.mjs`.
 
 ## Pending
 
 - Manual screen-reader walkthrough and owner acceptance of the simulation spec.
-- Live WASM execution, interactive fault injection and reservation or planned-path inspection require additional engine or trace work.
+- Live WASM execution, interactive fault injection and planned-path inspection need more engine or trace work.

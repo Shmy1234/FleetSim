@@ -3,7 +3,7 @@ import type { RobotMode } from "../data";
 
 const MODES: RobotMode[] = ["to_pickup", "to_dropoff", "returning", "idle"];
 
-export function Legend({ theme }: { theme: Theme }) {
+export function Legend({ theme, hasTrail }: { theme: Theme; hasTrail: boolean }) {
   const palette = getPalette(theme);
   const colors = getModeColors(theme);
   return (
@@ -47,6 +47,16 @@ export function Legend({ theme }: { theme: Theme }) {
       <p className="caption">
         Dashed lines connect robots to recorded goals. Planned routes are unavailable in the trace.
       </p>
+      {hasTrail && (
+        <p className="caption">
+          <span
+            className="trail-key"
+            style={{ borderTopColor: palette.selection }}
+            aria-hidden="true"
+          />{" "}
+          Solid trail shows recent recorded cells for the selected robot.
+        </p>
+      )}
     </div>
   );
 }

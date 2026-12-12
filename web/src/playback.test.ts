@@ -63,4 +63,13 @@ describe("playbackReducer", () => {
       playing: false,
     });
   });
+
+  it("stops a recorded excerpt on its final frame after a pause and resume", () => {
+    const excerpt = playbackReducer(loaded, { type: "playExcerpt", start: 0, end: 2 });
+    const advanced = playbackReducer(excerpt, { type: "advance" });
+    const paused = playbackReducer(advanced, { type: "pause" });
+    const resumed = playbackReducer(paused, { type: "toggle" });
+    const stopped = playbackReducer(resumed, { type: "advance" });
+    expect(stopped).toMatchObject({ tick: 2, playing: false });
+  });
 });

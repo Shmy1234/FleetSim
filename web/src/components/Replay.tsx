@@ -1,15 +1,16 @@
-import { useEffect, useReducer } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Trace } from "../data";
 import { playbackActionFromKey } from "../keyboard";
 import type { Theme } from "../palette";
 import { initialPlayback, playbackReducer } from "../playback";
+import { recordedBlockage } from "../recordedBlockage";
+import { useReducedMotion, useReplayClock } from "../useReplayMotion";
+import { BlockageReplay } from "./BlockageReplay";
 import { Controls } from "./Controls";
 import { Legend } from "./Legend";
 import { MetricsPanel } from "./MetricsPanel";
 import { ProgressChart } from "./ProgressChart";
 import { WarehouseStage } from "./WarehouseStage";
-
-const FRAME_MS = 160;
 
 interface ReplayProps {
   trace: Trace;
@@ -20,6 +21,8 @@ interface ReplayProps {
 }
 
 function useReplay({ trace, initialTick, initialSpeed, onSync }: ReplayProps) {
+  const stage = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
   const [playback, dispatch] = useReducer(playbackReducer, initialPlayback, (state) =>
     playbackReducer(state, {
       type: "load",
@@ -29,62 +32,71 @@ function useReplay({ trace, initialTick, initialSpeed, onSync }: ReplayProps) {
     }),
   );
 
-  useEffect(() => {
-    if (!playback.playing) return;
-    const pause = () => {
-      if (document.hidden) dispatch({ type: "pause" });
-    };
-    const handle = window.setInterval(() => {
-      if (!document.hidden) dispatch({ type: "advance" });
-    }, FRAME_MS / playback.speed);
-    document.addEventListener("visibilitychange", pause);
-    return () => {
-      window.clearInterval(handle);
-      document.removeEventListener("visibilitychange", pause);
-    };
-  }, [playback.playing, playback.speed]);
+  const inView = useReplayClock(stage, playback, dispatch);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const action = playbackActionFromKey(event);
-      if (action === null) return;
+      if (action === null || !inView.current) return;
       event.preventDefault();
       dispatch(action);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [inView]);
 
   useEffect(() => {
     if (!playback.playing) onSync(playback.tick, playback.speed);
   }, [playback.playing, playback.tick, playback.speed, onSync]);
 
-  return { playback, dispatch };
+  return { playback, dispatch, reduced, stage };
 }
 
 export function Replay(props: ReplayProps) {
   const { trace, theme } = props;
-  const { playback, dispatch } = useReplay(props);
+  const { playback, dispatch, reduced, stage } = useReplay(props);
+  const [selected, setSelected] = useState<number | null>(null);
+  const blockage = useMemo(() => recordedBlockage(trace), [trace]);
   const frame = trace.frames[playback.tick] ?? trace.frames[0];
   if (!frame) return null;
 
   return (
     <>
-      <section className="panel stage-panel" aria-labelledby="sim-title">
+      <section ref={stage} className="panel stage-panel" aria-labelledby="sim-title">
         <div className="panel-heading stage-heading">
           <div>
             <h2 id="sim-title">
               {trace.planner === "local" ? "Local repair" : "Global replanning"}
             </h2>
             <p className="caption stage-meta">
-              Simulated · seed {trace.seed} · {trace.width} × {trace.height} cells ·{" "}
+              Recorded simulation · seed {trace.seed} · {trace.width} × {trace.height} cells ·{" "}
               {frame.robots.length} robots
             </p>
           </div>
+          {blockage && (
+            <BlockageReplay
+              blockage={blockage}
+              tick={playback.tick}
+              reduced={reduced}
+              onShow={() => {
+                setSelected(blockage.robot);
+                dispatch(
+                  reduced
+                    ? { type: "seek", tick: blockage.blocked }
+                    : { type: "playExcerpt", start: blockage.before, end: blockage.cleared },
+                );
+              }}
+            />
+          )}
         </div>
-        <WarehouseStage trace={trace} frame={frame} theme={theme}>
+        <WarehouseStage
+          trace={trace}
+          frame={frame}
+          theme={theme}
+          selection={{ selected, onSelect: setSelected }}
+        >
           <Controls state={playback} dispatch={dispatch} failures={trace.failures} />
-          <Legend theme={theme} />
+          <Legend theme={theme} hasTrail={selected !== null} />
         </WarehouseStage>
       </section>
       <MetricsPanel
