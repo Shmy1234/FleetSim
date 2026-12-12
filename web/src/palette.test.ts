@@ -23,6 +23,12 @@ function contrastRatio(first: string, second: string): number {
 }
 
 describe("warehouse palette", () => {
+  it("gives every robot mode a distinct color", () => {
+    const colors = Object.values(getModeColors());
+    expect(new Set(colors).size).toBe(colors.length);
+    expect(getModeColors().to_pickup).toBe(palette.accent);
+  });
+
   it("maintains contrast for robot numbers and breakdown symbols", () => {
     for (const color of [...Object.values(getModeColors()), palette.broken]) {
       expect(contrastRatio(palette.robotInk, color)).toBeGreaterThanOrEqual(4.5);

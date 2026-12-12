@@ -234,6 +234,17 @@ describe("App", () => {
     expect(screen.getByText("Scheduled")).toBeTruthy();
   });
 
+  it("shows the selected failure in the event inspector side pane", async () => {
+    render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+    const inspector = screen.getByRole("complementary", { name: "Replay inspector" });
+    expect(inspector.textContent).toContain("Breakdown · robot 0Active at tick 0");
+
+    fireEvent.click(screen.getByRole("button", { name: /Jump to slowed robot failure at tick 3/ }));
+    expect(inspector.textContent).toContain("Slowed robot · robot");
+    expect(inspector.textContent).toContain("at tick 3");
+  });
+
   it("renders responsive layout classes and accessibility attributes", async () => {
     const { container } = render(<App fetcher={standardFetcher(multiTraceFixture)} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());

@@ -55,4 +55,8 @@ describe("buildUrlSearch", () => {
     const next = buildUrlSearch({ tick: 0 }, "?view=embed&run=local-1&tick=20&theme=light");
     expect(next).toBe("?view=embed&run=local-1");
   });
+
+  it("drops a legacy theme parameter because the dashboard has one fixed palette", () => {
+    expect(buildUrlSearch({ run: "local-1" }, "?theme=dark")).toBe("?run=local-1");
+  });
 });
