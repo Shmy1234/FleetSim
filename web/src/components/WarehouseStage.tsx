@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import type { Frame, RobotState, Trace } from "../data";
 import { modeLabels } from "../palette";
 import { GridCanvas } from "./GridCanvas";
+import { Warehouse3D } from "./Warehouse3D";
 
 const ZOOM_LEVELS = [100, 150, 200] as const;
 
@@ -116,11 +117,53 @@ export function WarehouseStage({ trace, frame, selection }: StageProps) {
   const [zoomIndex, setZoomIndex] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
   const zoom = ZOOM_LEVELS[zoomIndex] ?? ZOOM_LEVELS[0];
+  const [mode, setMode] = useState<"3d" | "plan">("3d");
+  const [fellBack, setFellBack] = useState(false);
+  const viewToggle = (
+    <div className="view-toggle" role="group" aria-label="Warehouse view">
+      <button
+        className="button"
+        type="button"
+        aria-pressed={mode === "3d"}
+        disabled={fellBack}
+        onClick={() => setMode("3d")}
+      >
+        3D
+      </button>
+      <button
+        className="button"
+        type="button"
+        aria-pressed={mode === "plan"}
+        onClick={() => setMode("plan")}
+      >
+        Plan
+      </button>
+    </div>
+  );
+
+  if (mode === "3d" && !fellBack) {
+    return (
+      <div className="warehouse">
+        <div className="map-toolbar">
+          <span className="eyebrow">Warehouse 3D</span>
+          {viewToggle}
+        </div>
+        <Warehouse3D
+          trace={trace}
+          frame={frame}
+          selected={selected}
+          onSelect={onSelect}
+          onUnsupported={() => setFellBack(true)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="warehouse">
       <div className="map-toolbar">
         <span className="eyebrow">Warehouse grid</span>
+        {viewToggle}
         <div className="zoom-controls" role="group" aria-label="Map zoom">
           <button
             className="button icon-button"

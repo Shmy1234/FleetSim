@@ -1238,3 +1238,30 @@ main {
     border: 1px solid CanvasText;
   }
 }
+
+.view-toggle,
+.scene-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.view-toggle .button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.scene-3d {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.scene-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 600;
+  touch-action: none;
+  cursor: grab;
+  background: var(--surface, transparent);
+}
