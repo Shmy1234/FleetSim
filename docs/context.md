@@ -49,4 +49,6 @@ Warehouse robot fleets face congestion, collisions, deadlocks and failures that 
 - Which optional physics or learning experiment should follow the grid release?
 ## Release progress
 - Replay audit in the browser checks every recorded tick for vertex, swap, jump, wall and blocked-aisle violations. Seeds 1 to 5, both planners, 8 robots, 400 ticks, 10 failures: zero violations (simulated grid).
-- 3D warehouse view is not built yet; that is the next gate.
+- 3D view: interactive Canvas 2D projection (orbit, tilt, zoom, robot picking), no WebGL or new dependency, runs on CPU. Plan view stays as the low-cost fallback and is used automatically when no canvas context exists.
+- Fault injection: `fleetsim_cli --block X,Y,START,TICKS` adds blocked aisles to the seeded failures. The Vite dev and preview servers expose `POST /api/run`, which runs the native engine for the fixed release scenario. The browser form validates cells, shows engine errors and replays the returned trace.
+- Next gates: clean-install and packaging check, an online CPU host for the engine API (static hosting has replay only), manual screen-reader walkthrough.

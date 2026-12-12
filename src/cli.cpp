@@ -3,6 +3,7 @@
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <system_error>
 
@@ -34,7 +35,34 @@ std::optional<PlannerKind> parse_planner(std::string_view text) {
   return std::nullopt;
 }
 
+std::optional<BlockedAisle> parse_block(std::string_view text) {
+  std::vector<int> parts;
+  while (true) {
+    const std::size_t comma = text.find(',');
+    const auto part = parse_count(text.substr(0, comma));
+    if (!part) {
+      return std::nullopt;
+    }
+    parts.push_back(*part);
+    if (comma == std::string_view::npos) {
+      break;
+    }
+    text.remove_prefix(comma + 1);
+  }
+  if (parts.size() != 4 || parts[3] == 0) {
+    return std::nullopt;
+  }
+  return BlockedAisle{Cell{parts[0], parts[1]}, parts[2], parts[3]};
+}
+
 bool apply_option(CliOptions& options, std::string_view name, std::string_view value) {
+  if (name == "--block") {
+    const auto block = parse_block(value);
+    if (block) {
+      options.blocks.push_back(*block);
+    }
+    return block.has_value();
+  }
   if (name == "--trace") {
     options.trace_path = std::string(value);
     return !value.empty();
@@ -103,11 +131,28 @@ std::string planner_name(PlannerKind planner) {
   return planner == PlannerKind::GlobalReplan ? "global" : "local";
 }
 
+namespace {
+GridMap scenario_map() { return GridMap::warehouse(16, 11); }
+}
+
+std::string scenario_error(const CliOptions& options) {
+  const GridMap map = scenario_map();
+  for (const BlockedAisle& block : options.blocks) {
+    if (!map.in_bounds(block.cell) || !map.is_free(block.cell)) {
+      return "blocked aisle " + std::to_string(block.cell.x) + "," +
+             std::to_string(block.cell.y) + " is not an open warehouse cell\n";
+    }
+  }
+  return "";
+}
+
 ScenarioOutput run_scenario(const CliOptions& options) {
-  const GridMap map = GridMap::warehouse(16, 11);
+  const GridMap map = scenario_map();
   const auto seed = static_cast<std::uint64_t>(options.seed);
-  const std::vector<Failure> failures =
-      generate_failures(map, failure_profile(options), seed + 1);
+  std::vector<Failure> failures = generate_failures(map, failure_profile(options), seed + 1);
+  for (const BlockedAisle& block : options.blocks) {
+    failures.push_back(Failure{FailureKind::BlockedAisle, block.start, block.duration, -1, block.cell});
+  }
   Simulation simulation(map, simulation_config(options), failures);
   const bool tracing = !options.trace_path.empty();
   std::vector<Frame> frames;
