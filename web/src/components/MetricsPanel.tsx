@@ -1,4 +1,7 @@
+import { useMemo } from "react";
 import type { FailureEvent, Frame, Trace } from "../data";
+import { auditTrace } from "../traceAudit";
+import { TraceAuditPanel } from "./TraceAuditPanel";
 import { formatNumber } from "../stats";
 
 const FAILURE_LABELS = {
@@ -39,6 +42,7 @@ export function MetricsPanel({
   onSeek?: (tick: number, index: number) => void;
   selectedFailure?: number | null;
 }) {
+  const audit = useMemo(() => auditTrace(trace), [trace]);
   const activeCount = trace.failures.filter(
     (failure) => failureStatus(failure, frame.tick) === "active",
   ).length;
@@ -100,6 +104,7 @@ export function MetricsPanel({
           </p>
         )}
       </section>
+      <TraceAuditPanel report={audit} />
       <section
         className="inspector-section"
         id="failure-schedule"
