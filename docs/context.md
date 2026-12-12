@@ -4,6 +4,9 @@
 - Release scenario: Replay seeded blocked aisles and verify collision-free replanning in the warehouse.
 - Use this repository's own ignored .env. Keep the CPU fixture runnable without paid services.
 - Verify failure handling, clean install, packaging and online CPU execution. Record commands and gaps in PROGRESS.md.
+## Local release
+- Run `python tools/release.py` after locked npm installation. The platform ZIP includes the Release CLI, React assets, notices, fixtures and Node loopback server. See [distribution instructions](distribution.md).
+- Continuous integration packages Linux after verification. Hosted execution and a manual screen-reader assessment remain unverified.
 ## Purpose
 Warehouse robot fleets face congestion, collisions, deadlocks and failures that disrupt task completion. FleetSim gives robotics researchers and warehouse engineers a software simulation for testing failure-aware coordination and recovery.
 ## Required release

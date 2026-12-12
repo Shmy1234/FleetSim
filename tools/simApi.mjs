@@ -63,7 +63,7 @@ const json = (status, value) => ({
 function runSimulation(request, engine) {
   if (!existsSync(engine.executable)) {
     return Promise.resolve(
-      json(503, { error: "Engine not built. Run node tools/demo.mjs first." }),
+      json(503, { error: "Engine unavailable. Restore the packaged CLI or build the engine." }),
     );
   }
   mkdirSync(engine.workDir, { recursive: true });
@@ -80,8 +80,14 @@ function runSimulation(request, engine) {
           if (code === 2) done(json(400, { error: stderr.trim() || "Rejected by the engine" }));
           else if (code !== 0 && code !== 3) done(json(500, { error: "Engine run failed" }));
           else done({ status: 200, body: readFileSync(tracePath, "utf8") });
+        } catch {
+          done(json(500, { error: "Cannot read engine trace" }));
         } finally {
-          rmSync(dir, { recursive: true, force: true });
+          try {
+            rmSync(dir, { recursive: true, force: true });
+          } catch {
+            console.error("Could not remove temporary engine output");
+          }
         }
       },
     );
@@ -89,14 +95,18 @@ function runSimulation(request, engine) {
 }
 function readBody(request) {
   return new Promise((done) => {
-    let text = "";
+    let size = 0;
+    const chunks = [];
+    request.on("error", () => done(null));
+    request.on("aborted", () => done(null));
     request.on("data", (chunk) => {
-      text += chunk.toString("utf8");
-      if (text.length > 4096) request.destroy();
+      size += chunk.length;
+      if (size > 4096) done(undefined);
+      else chunks.push(chunk);
     });
     request.on("end", () => {
       try {
-        done(JSON.parse(text));
+        done(JSON.parse(Buffer.concat(chunks).toString("utf8")));
       } catch {
         done(null);
       }
@@ -117,9 +127,15 @@ async function handle(engine, request, response) {
     response.end(body);
   };
   if (request.method !== "POST") return send(json(405, { error: "POST only" }));
-  const parsed = parseRunRequest(await readBody(request));
+  const body = await readBody(request);
+  if (body === undefined) return send(json(413, { error: "Body exceeds 4096 bytes" }));
+  const parsed = parseRunRequest(body);
   if (!parsed.ok) return send(json(400, { error: parsed.error }));
-  send(await runSimulation(parsed.value, engine));
+  try {
+    send(await runSimulation(parsed.value, engine));
+  } catch {
+    send(json(500, { error: "Cannot start simulation" }));
+  }
 }
 function simApiPlugin(engine) {
   const mount = (server) => {
@@ -129,4 +145,12 @@ function simApiPlugin(engine) {
   };
   return { name: "fleetsim-sim-api", configureServer: mount, configurePreviewServer: mount };
 }
-export { SCENARIO, cliArguments, defaultEngine, parseRunRequest, runSimulation, simApiPlugin };
+export {
+  handle,
+  SCENARIO,
+  cliArguments,
+  defaultEngine,
+  parseRunRequest,
+  runSimulation,
+  simApiPlugin,
+};

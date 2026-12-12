@@ -2,7 +2,7 @@
 
 ## Current state
 
-`work/release-readiness` covers the approved release: web with 3D simulation, seeded blocked aisles replayed, and collision-free replanning verified. The 3D view, real engine fault injection and the browser-side audit are done. Packaging and online hosting are still to do.
+`work/release-readiness` covers the approved release: web with 3D simulation, seeded blocked aisles replayed, and collision-free replanning verified. The 3D view, real engine fault injection and the browser-side audit are done. Local Windows packaging is verified. Online hosting is outside this local release.
 
 ## Changes
 
@@ -24,9 +24,9 @@
 
 - Clean install (local clone of this branch into a temp dir, MSVC + Ninja, `-j 1`): `npm ci`, `vite build`, 127 Vitest, CMake configure/build, 90 CTest all passed. `fleetsim_cli --robots 8 --ticks 400 --failures 10 --seed 2 --block 0,7,40,100` reported 0 vertex and 0 edge collisions. Linux/CI clean install not run here.
 
-## Next gate
+## Local distribution verification
 
-- Packaging: CI artifact for the built web app and engine; Linux clean install in CI.
-- Online CPU host for the engine API. Static hosting serves replay, 3D and audit; injection then reports that the API is unavailable.
-- Manual screen-reader and keyboard walkthrough of the 3D controls and fault form. Refreshed screenshots.
-- Tooling note: in plain Git Bash `./verify` fails its CMake steps because cmake is only on PATH inside the VS developer shell.
+- In a VS developer shell, `python tools/release.py` built the Release CLI and published `artifacts/release/FleetSim-win32.zip` and its SHA-256. MSVC static runtime, dumpbin lists only KERNEL32.dll. Node 22+ is external.
+- `python tools/smoke.py artifacts/release/FleetSim-win32.zip` launches a fresh extraction with a space in its path. Seed 4, (0,7), ticks 40 through 139, both planners each returned 401 frames with replanning, zero vertex conflicts, swaps, blocked occupancy or reported deadlocks. CTest separately covers persistent wait cycles and reset after interruption. These checks do not guarantee recovery for arbitrary scenarios.
+- Packaged jsdom checks exercise focus, Space delegation, camera action, Plan, stepping, form key isolation and shelf alert. Canvas drawing is stubbed. HTTP checks include invalid host/origin, malformed and oversized requests, shelf rejection and missing engine.
+- Protected workflow change adds Linux packaging and artifact upload after verification. Existing guard and evidence upload retained. Hosted CI, manual assistive technology testing and deployment were not performed.
