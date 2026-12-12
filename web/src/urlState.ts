@@ -42,7 +42,11 @@ export function parseUrlState(search: string): UrlState {
   };
 }
 
-export function buildUrlSearch(state: Partial<UrlState>, currentSearch = ""): string {
+export function buildUrlSearch(
+  state: Partial<UrlState>,
+  currentSearch = "",
+  keepDark = false,
+): string {
   const params = new URLSearchParams(currentSearch);
   if (state.run !== undefined) {
     if (state.run !== null && state.run.trim().length > 0) {
@@ -70,8 +74,8 @@ export function buildUrlSearch(state: Partial<UrlState>, currentSearch = ""): st
     }
   }
   if (state.theme !== undefined) {
-    if (state.theme === "light") {
-      params.set("theme", "light");
+    if (state.theme === "light" || (keepDark && state.theme === "dark")) {
+      params.set("theme", state.theme);
     } else {
       params.delete("theme");
     }

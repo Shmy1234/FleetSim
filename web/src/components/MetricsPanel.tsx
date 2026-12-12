@@ -41,16 +41,20 @@ export function MetricsPanel({
     (failure) => failureStatus(failure, frame.tick) === "active",
   ).length;
   return (
-    <section className="panel" aria-labelledby="metrics-title">
-      <div className="panel-heading">
-        <h2 id="metrics-title">Replay metrics</h2>
-        <span className="chip simulated">Simulated</span>
+    <section className="panel inspector" aria-labelledby="metrics-title">
+      <div className="inspector-heading">
+        <div className="panel-heading">
+          <h2 id="metrics-title">Replay metrics</h2>
+          <span className="chip simulated">Simulated</span>
+        </div>
+        <p className="caption">Cumulative through tick {frame.tick}</p>
       </div>
-      <p className="caption">Simulated counters, cumulative to tick {frame.tick}.</p>
       <dl className="stats">
         <dt>Tasks completed</dt>
         <dd>{frame.completed}</dd>
-        <dt>Collisions</dt>
+        <dt>
+          Collisions <span className="metric-note">Independent checker</span>
+        </dt>
         <dd className={frame.collisions === 0 ? "good" : "warn"}>{frame.collisions}</dd>
         <dt>Deadlocks detected</dt>
         <dd>{frame.deadlocks}</dd>
@@ -59,10 +63,16 @@ export function MetricsPanel({
         <dt>Search expansions</dt>
         <dd>{formatNumber(frame.expansions)}</dd>
       </dl>
-      <div className="panel-heading">
-        <h2>Failure schedule</h2>
+      {frame.collisions > 0 && (
+        <p className="collision-note">
+          {frame.collisions === 1 ? "Collision detected" : "Collisions detected"} in the recorded
+          replay.
+        </p>
+      )}
+      <div className="panel-heading schedule-heading">
+        <h3>Failure schedule</h3>
         {trace.failures.length > 0 && (
-          <span className="caption">
+          <span className={activeCount > 0 ? "active-count" : "caption"}>
             {activeCount} active · {trace.failures.length} total
           </span>
         )}
@@ -70,7 +80,7 @@ export function MetricsPanel({
       {trace.failures.length === 0 ? (
         <p className="caption">No failures injected in this run.</p>
       ) : (
-        <ol className="timeline" aria-label="Failure schedule">
+        <ol className="timeline" aria-label="Failure schedule" role="list">
           {trace.failures.map((failure, index) => {
             const status = failureStatus(failure, frame.tick);
             const title = `${FAILURE_LABELS[failure.kind]} · ${failureTarget(failure)}`;
@@ -81,14 +91,20 @@ export function MetricsPanel({
                   type="button"
                   className="timeline-button"
                   aria-current={status === "active" ? "step" : undefined}
-                  aria-label={`${title}, ${STATUS_LABELS[status]}, ticks ${failure.start} to ${failure.start + failure.duration}. Jump to tick ${failure.start}`}
                   onClick={() => onSeek?.(failure.start)}
                 >
                   <span className="timeline-main">
-                    <span>{title}</span>
+                    <span>{title}</span>{" "}
                     <span className={`failure-status ${status}`}>{STATUS_LABELS[status]}</span>
+                  </span>{" "}
+                  <span className="timeline-range">
+                    {range}
+                    <span className="visually-hidden">
+                      {" "}
+                      ticks {failure.start} to {failure.start + failure.duration}. Jump to tick{" "}
+                      {failure.start}
+                    </span>
                   </span>
-                  <span className="timeline-range">{range}</span>
                 </button>
               </li>
             );

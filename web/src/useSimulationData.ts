@@ -70,20 +70,28 @@ export function useLibrary(fetcher: Fetcher, attempt = 0): Loadable<Library> {
 }
 
 export function useTrace(fetcher: Fetcher, file: string | null, attempt = 0): Loadable<Trace> {
-  const [state, setState] = useState<Loadable<Trace>>({ status: "loading" });
+  const [response, setResponse] = useState<{
+    file: string;
+    attempt: number;
+    value: Loadable<Trace>;
+  } | null>(null);
   useEffect(() => {
     if (file === null) return;
     let active = true;
-    setState({ status: "loading" });
+    const publish = (value: Loadable<Trace>) => {
+      if (active) setResponse({ file, attempt, value });
+    };
     fetchJson(fetcher, `data/${file}`)
       .then(parseTrace)
       .then(
-        (value) => active && setState({ status: "ready", value }),
-        (error) => active && setState(toFailure(error)),
+        (value) => publish({ status: "ready", value }),
+        (error) => publish(toFailure(error)),
       );
     return () => {
       active = false;
     };
   }, [fetcher, file, attempt]);
-  return state;
+  return response?.file === file && response.attempt === attempt
+    ? response.value
+    : { status: "loading" };
 }

@@ -46,6 +46,21 @@ describe("MetricsPanel", () => {
     fireEvent.click(button);
     expect(onSeek).toHaveBeenCalledWith(1);
   });
+
+  it("displays an explicit collision notice when recorded collisions are present", () => {
+    const trace = parseTrace(traceFixture);
+    const baseFrame = trace.frames[0];
+    expect(baseFrame).toBeDefined();
+    if (baseFrame === undefined) return;
+    const { rerender } = render(
+      <MetricsPanel trace={trace} frame={{ ...baseFrame, collisions: 1 }} />,
+    );
+    expect(screen.getByText("Independent checker")).toBeTruthy();
+    expect(screen.getByText("Collision detected in the recorded replay.")).toBeTruthy();
+
+    rerender(<MetricsPanel trace={trace} frame={{ ...baseFrame, collisions: 2 }} />);
+    expect(screen.getByText("Collisions detected in the recorded replay.")).toBeTruthy();
+  });
 });
 
 describe("BenchmarkPanel", () => {

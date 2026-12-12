@@ -64,4 +64,9 @@ describe("buildUrlSearch", () => {
     );
     expect(next).toBe("?view=embed&run=local-1");
   });
+
+  it("retains an explicit dark theme override when keepDark is enabled", () => {
+    const next = buildUrlSearch({ run: "local-1", theme: "dark" }, "", true);
+    expect(next).toBe("?run=local-1&theme=dark");
+  });
 });

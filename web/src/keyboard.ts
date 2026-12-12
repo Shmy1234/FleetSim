@@ -10,7 +10,7 @@ export interface KeyEventLike {
 }
 
 const TEXT_OR_FORM_TAGS = new Set(["INPUT", "SELECT", "TEXTAREA"]);
-const ACTIVATABLE_TAGS = new Set(["BUTTON", "A"]);
+const ACTIVATABLE_TAGS = new Set(["BUTTON", "A", "SUMMARY"]);
 
 function targetTag(target: EventTarget | null): string | null {
   if (target === null || typeof target !== "object") {

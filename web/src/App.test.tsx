@@ -244,7 +244,7 @@ describe("App", () => {
     expect(screen.getByRole("img", { name: /Tick 3:/ })).toBeTruthy();
 
     const scheduleButton = screen.getByRole("button", {
-      name: /Blocked aisle · cell 2,1, Ended, ticks 1 to 3\. Jump to tick 1/,
+      name: /Blocked aisle · cell 2,1 Ended t1–3 ticks 1 to 3\. Jump to tick 1/,
     });
     fireEvent.click(scheduleButton);
     expect(screen.getByRole("img", { name: /Tick 1:/ })).toBeTruthy();
@@ -282,6 +282,57 @@ describe("App", () => {
     expect(container.querySelector(".table-scroll")).not.toBeNull();
     expect(container.querySelector(".comparison-table")).not.toBeNull();
     expect(container.querySelector(".layout-full")).not.toBeNull();
+  });
+
+  it("zooms and fits the warehouse stage and shows the pan hint while zoomed", async () => {
+    render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    const zoomOut = screen.getByRole("button", { name: "Zoom out" });
+    expect(zoomOut.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.queryByText(/Scroll the map/)).toBeNull();
+
+    fireEvent.click(zoomIn);
+    expect(screen.getByRole("button", { name: /Fit 150%/ })).toBeTruthy();
+    expect(screen.getByText(/Scroll the map/)).toBeTruthy();
+
+    fireEvent.click(zoomIn);
+    expect(screen.getByRole("button", { name: /Fit 200%/ })).toBeTruthy();
+    expect(zoomIn.getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: /Fit 200%/ }));
+    expect(screen.getByRole("button", { name: /Fit 100%/ })).toBeTruthy();
+    expect(screen.queryByText(/Scroll the map/)).toBeNull();
+  });
+
+  it("inspects robots via both the dropdown and accessible robot table", async () => {
+    const { container } = render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText("Inspect robot"), { target: { value: "0" } });
+    const details = container.querySelector(".robot-details");
+    expect(details?.textContent).toContain("Status");
+    expect(details?.textContent).toContain("0, 0");
+
+    fireEvent.click(screen.getByText(/Robot table/));
+    const rowButton = screen.getByRole("button", { name: "Robot 0" });
+    expect(rowButton.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(rowButton);
+    expect(screen.getByText(/Select a robot to see its recorded position/)).toBeTruthy();
+  });
+
+  it("resets playback and renders workspace navigation and methodology", async () => {
+    render(<App fetcher={standardFetcher(multiTraceFixture)} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play" })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Step forward" }));
+    expect(screen.getByRole("img", { name: /Tick 1:/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reset playback" }));
+    expect(screen.getByRole("img", { name: /Tick 0:/ })).toBeTruthy();
+
+    expect(screen.getByRole("navigation", { name: "Workspace" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Methodology" })).toBeTruthy();
   });
 });
 

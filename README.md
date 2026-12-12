@@ -4,11 +4,11 @@
 
 Warehouse failures affect more than one robot: a stopped agent can block an aisle, delay tasks and create a wait cycle. FleetSim makes those interactions inspectable, with conflict-free movement resolution and an independent collision checker.
 
-![FleetSim desktop dark theme replay visualizer showing a 16x11 warehouse grid, playback controls with failure timeline markers, and active/scheduled/ended failure schedule](docs/images/dashboard-dark.png)
+![FleetSim desktop dark theme replay visualizer showing a steel-slate 16x11 warehouse stage, zoom controls, multi-lane failure timeline, and side-by-side replay metrics and failure schedule](docs/images/dashboard-dark.png)
 
-_Rendered from the production `vite preview` build in headless Chrome using a synthetic 16x11 preview trace (simulated counters only; native benchmark timings are omitted until `fleetsim_bench` runs locally)._
+_Chrome capture of the production build at tick 69 of the seeded `local-1` native replay. The blocked aisle appears on the grid and in the failure schedule. All counters shown are simulated._
 
-| Light theme (1280px)                                                               | Mobile layout (375px)                                                                 |
+| Light theme (1440px)                                                               | Mobile layout (375px)                                                                 |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | ![FleetSim desktop light theme replay visualizer](docs/images/dashboard-light.png) | ![FleetSim mobile replay visualizer at 375px width](docs/images/dashboard-mobile.png) |
 
@@ -26,13 +26,14 @@ The default **simulated scenario** uses 8 robots, 400 ticks and 10 scheduled fai
 
 In the dashboard:
 
-1. Choose local repair or global replanning in **Compare a run**, or toggle between **Dark mode** and **Light mode**.
-2. Press **Play**, change playback speed, scrub to a tick, or use keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump).
-3. Click failure timeline markers under the scrubber or items in **Failure schedule** to jump to disruptions as they transition from `Scheduled` to `Active` to `Ended`.
-4. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>`).
-5. Compare simulated counters and measured execution time in the results table once native benchmarks are generated.
+1. Choose local repair or global replanning in **Compare a run**, or toggle between **Dark theme** and **Light theme** (respecting system color-scheme preference by default).
+2. Press **Play**, change playback speed, scrub to a tick, zoom or fit the warehouse stage (`100%`, `150%`, `200%`), or use keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump).
+3. Click any robot on the grid, pick one in **Inspect robot**, or open the **Robot table** to inspect recorded status, cell coordinates, and goal without relying on the canvas.
+4. Click markers on the multi-lane failure timeline or rows in **Failure schedule** to jump to disruptions as they transition from `Scheduled` to `Active` to `Ended`.
+5. Share or bookmark a specific view via URL query parameters (`?run=<id>&tick=<n>&speed=<1|4|16>&theme=<dark|light>`).
+6. Compare simulated counters and measured execution time in the results table once native benchmarks are generated.
 
-**Verification status:** the web tests, tool unit tests, TypeScript checks, formatting, Vite production build and headless Chrome desktop (1280px) and mobile (375px) layout checks pass locally. Native C++ compilation, CTest and generation of real simulation outputs run in Linux CI and remain unverified locally because this machine has no C++ toolchain. The browser is a recorded replay; live WASM simulation and interactive failure injection are future work. The [spec](docs/spec.md) remains a draft awaiting owner approval.
+**Verification status:** the production build, 87 web and tool tests, and 86 native CTest cases passed locally. Playwright found zero axe violations or horizontal overflow at 1440 px and 375 px in both themes. Keyboard and reduced-motion checks passed. See the [v3 verification record](docs/design/v3-verification.md) for test coverage. The [simulation spec](docs/spec.md) remains a draft awaiting owner approval.
 
 ## What is implemented
 
@@ -40,7 +41,7 @@ In the dashboard:
 - Space-time A* with reservations and prioritized planning, with global replanning and failure-aware local repair policies.
 - Execution-time conflict resolution, independent vertex/edge collision checking and wait-cycle deadlock detection.
 - JSON metrics, frame-by-frame replay traces and paired-seed benchmark output.
-- A dark/light replay dashboard with a theme-aware warehouse canvas, bounded playback controls, keyboard shortcuts, clickable failure timeline markers, completion chart, URL deep-link state and responsive planner comparison table. Loading, empty and retryable error states are covered by tests; benchmark failures do not block replay.
+- A steel-slate dark and warm-paper light replay workspace with a theme-aware 2D warehouse stage, zoom/fit controls, robot inspector and accessible robot table, bounded playback controls with visibility pause, keyboard shortcuts, non-overlapping multi-lane failure timeline markers, completion chart, URL deep-link state, methodology summary and responsive planner comparison table. Loading, empty and retryable error states are covered by tests; benchmark failures do not block replay.
 
 ## Architecture
 
@@ -102,4 +103,4 @@ npm run build
 
 ## Limitations
 
-This is a discrete grid simulation, with no physics, sensors, physical-robot validation or claim of warehouse deployment. Prioritized planning is not an optimal MAPF solver. Rolling-horizon CBS, live WASM execution, interactive failure injection and a defined recovery-time metric are not implemented. Automated browser accessibility audits (such as axe), full screen-reader walkthroughs, acceptance tests and local native C++ execution remain pending.
+This is a discrete grid simulation, with no physics, sensors, physical-robot validation or claim of warehouse deployment. Prioritized planning is not an optimal MAPF solver. Rolling-horizon CBS, live WASM execution, interactive failure injection and a defined recovery-time metric are not implemented. Manual screen-reader walkthroughs and owner acceptance tests remain pending.
