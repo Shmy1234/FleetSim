@@ -96,7 +96,7 @@ export function FaultInjector({
       setStatus({ kind: "idle" });
       onTrace(
         result,
-        `Engine run · ${trace.planner} · seed ${trace.seed} · blocked aisle ${block.x},${block.y} ticks ${start}–${start + duration}`,
+        `Engine run · ${trace.planner} · seed ${trace.seed} · blocked aisle ${block.x},${block.y} ticks ${start}–${start + duration - 1}`,
       );
     } catch (error) {
       setStatus({ kind: "error", message: error instanceof Error ? error.message : "Run failed" });

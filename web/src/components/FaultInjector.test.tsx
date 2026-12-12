@@ -59,6 +59,7 @@ describe("FaultInjector", () => {
       blocks: [{ x: openCell[0], y: openCell[1], start: 0, duration: 1 }],
     });
     expect(onTrace.mock.calls[0]![1]).toContain(`blocked aisle ${openCell[0]},${openCell[1]}`);
+    expect(onTrace.mock.calls[0]![1]).toContain("ticks 0\u20130");
   });
 
   it("refuses a wall cell without calling the engine", () => {

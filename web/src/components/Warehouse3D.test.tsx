@@ -41,6 +41,21 @@ describe("Warehouse3D", () => {
 });
 
 describe("WarehouseStage view toggle", () => {
+  it("marks Plan as active when the canvas context is unavailable", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const trace = parseTrace(traceFixture);
+    render(
+      <WarehouseStage
+        trace={trace}
+        frame={trace.frames[0]!}
+        selection={{ selected: null, onSelect: vi.fn() }}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Plan", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "3D", pressed: false })).toBeTruthy();
+  });
+
   it("starts in 3D and switches to the plan view", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
       fakeContext as unknown as CanvasRenderingContext2D,

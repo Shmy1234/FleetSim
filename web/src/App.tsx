@@ -147,7 +147,7 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
                 {trace.status === "ready" && engineRun && (
                   <>
                     <div className="panel engine-run-banner" role="status">
-                      <span>{engineRun.label} � simulated</span>
+                      <span>{engineRun.label} · simulated</span>
                       <button type="button" className="button" onClick={() => setEngineRun(null)}>
                         Back to recorded run
                       </button>

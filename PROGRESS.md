@@ -30,3 +30,9 @@
 - `python tools/smoke.py artifacts/release/FleetSim-win32.zip` launches a fresh extraction with a space in its path. Seed 4, (0,7), ticks 40 through 139, both planners each returned 401 frames with replanning, zero vertex conflicts, swaps, blocked occupancy or reported deadlocks. CTest separately covers persistent wait cycles and reset after interruption. These checks do not guarantee recovery for arbitrary scenarios.
 - Packaged jsdom checks exercise focus, Space delegation, camera action, Plan, stepping, form key isolation and shelf alert. Canvas drawing is stubbed. HTTP checks include invalid host/origin, malformed and oversized requests, shelf rejection and missing engine.
 - Protected workflow change adds Linux packaging and artifact upload after verification. Existing guard and evidence upload retained. Hosted CI, manual assistive technology testing and deployment were not performed.
+
+## Packaged browser release pass
+
+- Tested the extracted Windows ZIP in Chromium at 320 px. Tab reached Skip to simulation, Enter focused the main section and ArrowRight advanced one tick. Enter submitted the live global seed 1 run for (0,7). The banner now reports ticks 40 through 139 with a readable separator.
+- Simulated unavailable canvas and reduced motion via browser API overrides. Plan became the pressed view and 3D was disabled. Space on Show aisle blockage jumped to a paused blocked frame. OS preference integration and manual screen-reader review remain open.
+- Fixed grid and Plan toolbar overflow. In the final rebuilt ZIP, document scroll width matched the available 305 px in both views. Both planners passed the 401-frame archive smoke check. Added regression assertions for inclusive tick ranges and fallback selection.

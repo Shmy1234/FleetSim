@@ -153,7 +153,10 @@ export function WarehouseStage({ trace, frame, selection }: StageProps) {
           frame={frame}
           selected={selected}
           onSelect={onSelect}
-          onUnsupported={() => setFellBack(true)}
+          onUnsupported={() => {
+            setMode("plan");
+            setFellBack(true);
+          }}
         />
       </div>
     );
