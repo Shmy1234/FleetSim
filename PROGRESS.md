@@ -36,3 +36,10 @@
 - Tested the extracted Windows ZIP in Chromium at 320 px. Tab reached Skip to simulation, Enter focused the main section and ArrowRight advanced one tick. Enter submitted the live global seed 1 run for (0,7). The banner now reports ticks 40 through 139 with a readable separator.
 - Simulated unavailable canvas and reduced motion via browser API overrides. Plan became the pressed view and 3D was disabled. Space on Show aisle blockage jumped to a paused blocked frame. OS preference integration and manual screen-reader review remain open.
 - Fixed grid and Plan toolbar overflow. In the final rebuilt ZIP, document scroll width matched the available 305 px in both views. Both planners passed the 401-frame archive smoke check. Added regression assertions for inclusive tick ranges and fallback selection.
+
+## Release verification at 149f5ae
+
+- Windows serial `./verify --full` passed on a clean checkout with the PR's protected-change approval against origin/main. Evidence in `artifacts/verify/20261212T220122Z` includes 128 web tests across 18 files, 90 native tests, formatting, type checking and all four guards. No lint script is configured.
+- [Ubuntu PR run 49031026342](https://github.com/Shmy1234/FleetSim/actions/runs/49031026342) passed. Downloaded verify-evidence reports the same 128 web and 90 native passes on the PR merge commit 845e53a.
+- Both ZIPs matched their SHA-256 sidecars. Windows d2ef3a7e627f186ff3db6717f2e01b9c0b90cea60f48f68aed5db3940e7b1e02 passed locally. The downloaded FleetSim-linux ZIP f48d9ff1c1c7c60327f799e74899e4f222e032f9a49976791977c4bd79f36497 passed under WSL Ubuntu 24.04 with CI's Node 26.13.1. Each archive passed the packaged replay and HTTP smoke checks and both planners produced 401 frames with replanning, no collisions and zero final deadlocks in the tested scenario.
+- Open work includes manual screen-reader review, OS-level reduced-motion testing and verification of an online engine host. Engine checks used loopback only. No deployment was performed.
