@@ -3,11 +3,13 @@ export interface PlaybackState {
   lastTick: number;
   playing: boolean;
   speed: number;
+  excerptEnd?: number | undefined;
 }
 
 export type PlaybackAction =
   | { type: "load"; lastTick: number; initialTick?: number; initialSpeed?: number }
   | { type: "toggle" }
+  | { type: "playExcerpt"; start: number; end: number }
   | { type: "advance" }
   | { type: "pause" }
   | { type: "seek"; tick: number }
@@ -50,6 +52,8 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       const restart = !state.playing && state.tick >= state.lastTick;
       return { ...state, playing: !state.playing, tick: restart ? 0 : state.tick };
     }
+    case "playExcerpt":
+      return { ...state, tick: action.start, excerptEnd: action.end, speed: 1, playing: true };
     case "pause":
       return { ...state, playing: false };
     case "advance": {
@@ -57,16 +61,22 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
         return state;
       }
       const tick = clamp(state.tick + 1, state.lastTick);
-      return { ...state, tick, playing: tick < state.lastTick };
+      const playing = tick < (state.excerptEnd ?? state.lastTick);
+      return { ...state, tick, playing, excerptEnd: playing ? state.excerptEnd : undefined };
     }
     case "seek":
-      return { ...state, tick: clamp(action.tick, state.lastTick), playing: false };
+      return {
+        ...state,
+        tick: clamp(action.tick, state.lastTick),
+        playing: false,
+        excerptEnd: undefined,
+      };
     case "step":
-      return { ...state, tick: clamp(state.tick + action.delta, state.lastTick), playing: false };
+      return playbackReducer(state, { type: "seek", tick: state.tick + action.delta });
     case "jumpStart":
-      return { ...state, tick: 0, playing: false };
+      return playbackReducer(state, { type: "seek", tick: 0 });
     case "jumpEnd":
-      return { ...state, tick: state.lastTick, playing: false };
+      return playbackReducer(state, { type: "seek", tick: state.lastTick });
     case "speed":
       return { ...state, speed: validSpeed(action.speed, state.speed) };
   }
