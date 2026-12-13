@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@import "../theme/tokens.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-divider: var(--divider);
+  --color-divider-strong: var(--divider-strong);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-local: var(--series-local);
+  --color-global: var(--series-global);
+  --font-display: var(--font-barlow), "Bahnschrift", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex), ui-monospace, monospace;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--text);
+  color: var(--surface);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --scroll: 0;
+}
+
+.scenery-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.scenery-layer[data-depth="0.08"] { transform: translate3d(0, calc(var(--scroll) * 0.08px), 0); }
+.scenery-layer[data-depth="0.18"] { transform: translate3d(0, calc(var(--scroll) * 0.18px), 0); }
+.scenery-layer[data-depth="0.32"] { transform: translate3d(0, calc(var(--scroll) * 0.32px), 0); }
+
+.fog {
+  position: absolute;
+  left: -30%;
+  width: 160%;
+  height: 46%;
+  background: radial-gradient(closest-side, rgba(var(--fog), 0.92), rgba(var(--fog), 0));
+  animation: fog-drift 46s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.fog-a { top: 26%; opacity: 0.75; animation-duration: 58s; }
+.fog-b { top: 46%; opacity: 0.7; animation-direction: alternate-reverse; }
+.fog-c { top: 68%; opacity: 0.85; animation-duration: 38s; }
+
+@keyframes fog-drift {
+  from { transform: translate3d(-8%, 0, 0); }
+  to { transform: translate3d(8%, 0, 0); }
+}
+
+.bot { animation: bot-run 9s steps(36, end) infinite; }
+.bot-b { animation-duration: 13s; animation-direction: reverse; }
+
+@keyframes bot-run {
+  0%, 12% { transform: translateX(0); }
+  50%, 62% { transform: translateX(264px); }
+  100% { transform: translateX(0); }
+}
+
+.scenery-paused .fog,
+.scenery-paused .bot,
+.scenery-still .fog,
+.scenery-still .bot {
+  animation-play-state: paused;
+}
+
+.scenery-still .scenery-layer { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fog, .bot { animation: none; }
+  .scenery-layer { transform: none !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
