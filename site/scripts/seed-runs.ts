@@ -8,7 +8,7 @@ import { GUEST_EMAIL, GUEST_NAME, guestPassword } from "../src/server/auth/guest
 import { resetGuestWorkspace } from "../src/server/samples";
 
 async function main() {
-  if (process.env.SEED_FRESH === "1" && dbKind() === "pglite") rmSync(databaseUrl().replace(/^pglite:\/\//, ""), { recursive: true, force: true });
+  if (process.env.SEED_FRESH === "1" && dbKind() === "pglite") rmSync(databaseUrl().replace("pglite://", ""), { recursive: true, force: true });
   await runMigrations();
   const db = getDb();
   const folder = join(process.cwd(), "data", "runs");

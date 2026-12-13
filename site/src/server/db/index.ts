@@ -28,7 +28,7 @@ function connect(): Holder {
   const url = databaseUrl();
   const kind = dbKind(url);
   if (kind === "pglite") {
-    const path = url.replace(/^pglite:\/\//, "");
+    const path = url.replace("pglite://", "");
     const client = path === "memory" ? new PGlite() : (mkdirSync(dirname(path), { recursive: true }), new PGlite(path));
     return { db: drizzlePglite(client, { schema }) as unknown as Db, kind, close: () => client.close() };
   }
