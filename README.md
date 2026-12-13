@@ -5,6 +5,8 @@
 
 `C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `127 web/tool + 90 native tests`
 
+Across the [36 simulated runs](site/data/runs/index.json), the fleet completed **2,390 tasks over 14,400 ticks** with **180 injected failures, zero collisions and zero deadlocks**. In the separate five-seed benchmark below, local repair averaged 266 wait ticks per run versus 303.4 for global replanning.
+
 ## Local distribution
 
 Extract the platform ZIP and run `node start.mjs` with Node 22+. Open the printed URL for the 3D view, Plan fallback and live C++ fault injection. See [keyboard and launcher instructions](docs/distribution.md).

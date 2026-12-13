@@ -1,3 +1,4 @@
+import { RunResults } from "@/components/replay/RunResults";
 import { ArrowRight } from "lucide-react";
 import { UseCases, type Slide } from "@/components/home/UseCases";
 import { RunStill } from "@/components/replay/RunStill";
@@ -19,7 +20,7 @@ export default function Home() {
       id: useCase.id,
       title: useCase.title,
       outcome: useCase.outcome,
-      meta: `${useCase.run.id} · tick ${tick} of ${useCase.run.ticks} · simulated`,
+      meta: `${useCase.run.id} Â· tick ${tick} of ${useCase.run.ticks} Â· simulated`,
       href: `/demo?to=${encodeURIComponent(`/app/replay/${useCase.run.id}?t=${tick}`)}`,
       still: <RunStill trace={trace} tick={tick} label={`${runTitle(useCase.run)} at tick ${tick}`} className="block h-auto w-full" />,
     };
@@ -35,6 +36,7 @@ export default function Home() {
           <p className="max-w-2xl text-lg text-text-2">
             The FleetSim C++ engine ran {RUNS.length} seeded scenarios with {robots} robots and up to {Math.max(...GRID.failures)} failures, comparing local repair with global replanning. Replay any of them, read the fleet metrics, or describe a scenario and the copilot opens the nearest run.
           </p>
+          <RunResults />
           <div className="flex flex-wrap items-center gap-4">
             <ButtonLink href="/demo" native variant="primary" className="h-12 px-5 text-base">
               Try the demo

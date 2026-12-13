@@ -1,3 +1,4 @@
+import { RunResults } from "@/components/replay/RunResults";
 import { ArrowRight, Boxes, GitCompare, Play } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink, Nudge } from "@/components/ui/Button";
@@ -37,6 +38,7 @@ export default async function Dashboard() {
           </div>
         ))}
       </dl>
+      <RunResults />
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section>
           <div className="mb-3 flex items-baseline justify-between">

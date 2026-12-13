@@ -1,0 +1,12 @@
+import { RUNS } from "@/lib/runs";
+
+export function RunResults() {
+  const total = (key: "tasks_completed" | "failures_applied" | "vertex_collisions" | "edge_collisions" | "deadlocks") =>
+    RUNS.reduce((sum, run) => sum + run.metrics[key], 0);
+  return (
+    <section aria-label="Simulation results" className="my-6 grid gap-2 text-sm text-text-2">
+      <p>Across {RUNS.length} simulated runs, the fleet completed <strong className="num text-text">{total("tasks_completed").toLocaleString("en-US")} tasks</strong> with {total("failures_applied")} injected failures, {total("vertex_collisions") + total("edge_collisions")} collisions and {total("deadlocks")} deadlocks.</p>
+      <p>In a separate five-seed benchmark with eight robots and ten failures, local repair averaged 266 wait ticks per run versus 303.4 for global replanning.</p>
+    </section>
+  );
+}
