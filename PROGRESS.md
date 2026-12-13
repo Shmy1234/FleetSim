@@ -2,11 +2,11 @@
 
 ## Current state, 13 December 2026
 
-- Released v0.1.0. CI is green on `main`, with no open issues or pull requests.
+- Built the redesigned Next.js 16 App Router site in `site/` on branch `redesign/site`, with fog-over-warehouse-aisles scenery, Better Auth (email/password, optional OAuth, shared read-only guest demo), Drizzle + Postgres (with embedded PGlite fallback for local dev), a 36-run seeded library from the C++ FleetSim engine, Scenarios, Warehouse replay, Fleet metrics, Compare, a folder/star/trash library, and a domain AI copilot with citations and daily/IP caps.
+- Passed the full site gate locally: `tsc --noEmit`, `eslint`, Vitest (18/18), `next build`, Playwright + axe WCAG 2.2 AA (10/10), Lighthouse on home (100/100/100/100), and 12 light/dark desktop/phone screenshots in `site/docs/screenshots/`.
 - Run `./verify --fast` before each commit and `./verify --full` before a pull request.
-- Measured results and known limits are in README.md.
-- Older session notes were removed to keep this file short. Read them with `git log -p -- PROGRESS.md`.
+- Measured engine results and known limits are in README.md.
 
 ## Next
 
-- The owner-approved redesign: a Next.js site in `site/` with auth, a library, a domain AI copilot and scenery, plus a desktop app or mobile app where planned. Work happens on branch `redesign/site`.
+- Owner review of the draft PR (`redesign/site`), hero copy, and screenshots, plus deployment secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`, optional `OPENAI_API_KEY`, OAuth, Resend, Turnstile).
