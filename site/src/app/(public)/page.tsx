@@ -20,7 +20,7 @@ export default function Home() {
       id: useCase.id,
       title: useCase.title,
       outcome: useCase.outcome,
-      meta: `${useCase.run.id} Â· tick ${tick} of ${useCase.run.ticks} Â· simulated`,
+      meta: `${useCase.run.id} · tick ${tick} of ${useCase.run.ticks} · simulated`,
       href: `/demo?to=${encodeURIComponent(`/app/replay/${useCase.run.id}?t=${tick}`)}`,
       still: <RunStill trace={trace} tick={tick} label={`${runTitle(useCase.run)} at tick ${tick}`} className="block h-auto w-full" />,
     };
