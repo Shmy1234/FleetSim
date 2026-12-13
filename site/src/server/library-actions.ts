@@ -73,10 +73,32 @@ export async function setStarred(itemId: string, starred: boolean): Promise<Acti
 
 export async function trashEntries(folderIds: string[], itemIds: string[], restore = false): Promise<ActionResult> {
   return guarded(async (ownerId) => {
-    const db = getDb();
     const deletedAt = restore ? null : new Date();
-    if (folderIds.length) await db.update(schema.folders).set({ deletedAt }).where(and(inArray(schema.folders.id, folderIds), eq(schema.folders.ownerId, ownerId)));
-    if (itemIds.length) await db.update(schema.items).set({ deletedAt }).where(and(inArray(schema.items.id, itemIds), eq(schema.items.ownerId, ownerId)));
+    await getDb().transaction(async (tx) => {
+      const allFolders = folderIds.length
+        ? await tx.select({ id: schema.folders.id, parentId: schema.folders.parentId }).from(schema.folders).where(eq(schema.folders.ownerId, ownerId))
+        : [];
+      const owned = new Set(allFolders.map((folder) => folder.id));
+      const subtree = new Set<string>(folderIds.filter((id) => owned.has(id)));
+      let added = true;
+      while (added) {
+        added = false;
+        for (const folder of allFolders) {
+          if (folder.parentId && subtree.has(folder.parentId) && !subtree.has(folder.id)) {
+            subtree.add(folder.id);
+            added = true;
+          }
+        }
+      }
+      const targetFolders = [...subtree];
+      if (targetFolders.length) {
+        await tx.update(schema.folders).set({ deletedAt }).where(and(inArray(schema.folders.id, targetFolders), eq(schema.folders.ownerId, ownerId)));
+        await tx.update(schema.items).set({ deletedAt }).where(and(inArray(schema.items.folderId, targetFolders), eq(schema.items.ownerId, ownerId)));
+      }
+      if (itemIds.length) {
+        await tx.update(schema.items).set({ deletedAt }).where(and(inArray(schema.items.id, itemIds), eq(schema.items.ownerId, ownerId)));
+      }
+    });
     return { ok: true };
   });
 }

@@ -43,8 +43,30 @@ describe("limits", () => {
 describe("redirects", () => {
   it("only allows local paths", () => {
     expect(safeRedirect("/app/library")).toBe("/app/library");
+    expect(safeRedirect("/app/replay/local-r8-f10-s1?t=120")).toBe("/app/replay/local-r8-f10-s1?t=120");
     expect(safeRedirect("//evil.example")).toBe("/app");
+    expect(safeRedirect("/\t/evil.example")).toBe("/app");
+    expect(safeRedirect("/\n/evil.example")).toBe("/app");
+    expect(safeRedirect("/\\evil.example")).toBe("/app");
     expect(safeRedirect("https://evil.example")).toBe("/app");
     expect(safeRedirect(undefined)).toBe("/app");
+  });
+});
+
+describe("database IP rate limit", () => {
+  it("enforces max under concurrent requests", async () => {
+    process.env.DATABASE_URL = "pglite://memory";
+    const { closeDb } = await import("@/server/db");
+    const { runMigrations } = await import("@/server/db/migrate");
+    const { consumeIp } = await import("@/server/ai/usage");
+    await runMigrations();
+    try {
+      const key = `test-ip-${Date.now()}`;
+      const results = await Promise.all(Array.from({ length: 8 }, () => consumeIp(key, 60_000, 3, 1000)));
+      expect(results.filter(Boolean)).toHaveLength(3);
+      expect(await consumeIp(key, 60_000, 3, 62_000)).toBe(true);
+    } finally {
+      await closeDb();
+    }
   });
 });

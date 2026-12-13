@@ -45,21 +45,52 @@ export function AppShell({ children, viewer, usage: initialUsage, runs, turnstil
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const paletteInput = useRef<HTMLInputElement>(null);
+  const paletteDialog = useRef<HTMLDivElement>(null);
+  const paletteTrigger = useRef<HTMLElement | null>(null);
+
+  function closePalette(restore = true) {
+    setPalette(false);
+    if (restore) {
+      const target = paletteTrigger.current;
+      window.requestAnimationFrame(() => target?.focus());
+    }
+  }
+
+  function openPalette() {
+    paletteTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setQuery("");
+    setCursor(0);
+    setPalette(true);
+  }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setQuery("");
-        setCursor(0);
-        setPalette((value) => !value);
+        setPalette((open) => {
+          if (open) {
+            const target = paletteTrigger.current;
+            window.requestAnimationFrame(() => target?.focus());
+            return false;
+          }
+          paletteTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          setQuery("");
+          setCursor(0);
+          return true;
+        });
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "j") {
         event.preventDefault();
         setAskOpen((value) => !value);
       }
       if (event.key === "Escape") {
-        setPalette(false);
+        setPalette((open) => {
+          if (open) {
+            const target = paletteTrigger.current;
+            window.requestAnimationFrame(() => target?.focus());
+          }
+          return false;
+        });
         setAskOpen(false);
         setMobile(false);
       }
@@ -80,12 +111,6 @@ export function AppShell({ children, viewer, usage: initialUsage, runs, turnstil
     setLastPath(pathname);
     setMobile(false);
     setPalette(false);
-  }
-
-  function openPalette() {
-    setQuery("");
-    setCursor(0);
-    setPalette(true);
   }
 
   const commands = useMemo(() => {
@@ -118,7 +143,7 @@ export function AppShell({ children, viewer, usage: initialUsage, runs, turnstil
 
   return (
     <div className="min-h-dvh lg:flex">
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-6 border-r border-divider bg-surface p-3 transition-transform duration-150 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${mobile ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:w-[4.25rem]" : "lg:w-64"}`} aria-label="Sidebar">
+      <aside inert={palette} aria-hidden={palette || undefined} className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-6 border-r border-divider bg-surface p-3 transition-transform duration-150 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${mobile ? "translate-x-0" : "-translate-x-full"} ${collapsed ? "lg:w-[4.25rem]" : "lg:w-64"}`} aria-label="Sidebar">
         <div className="flex min-h-11 items-center justify-between gap-2 px-1">
           <Link href="/app" aria-label="FleetSim dashboard" className={collapsed ? "lg:hidden" : ""}>
             <Wordmark />
@@ -151,7 +176,7 @@ export function AppShell({ children, viewer, usage: initialUsage, runs, turnstil
         </div>
       </aside>
       {mobile && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMobile(false)} aria-hidden="true" />}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div inert={palette} aria-hidden={palette || undefined} className="flex min-w-0 flex-1 flex-col">
         {viewer.guest && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider bg-accent-soft px-4 py-2 text-sm">
             <span>You are in the shared demo workspace. It is read-only and resets every night.</span>
@@ -192,8 +217,29 @@ export function AppShell({ children, viewer, usage: initialUsage, runs, turnstil
         </div>
       )}
       {palette && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[12vh]" onClick={() => setPalette(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-lg overflow-hidden rounded-lg border border-divider bg-surface shadow-xl" onClick={(event) => event.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[12vh]" onClick={() => closePalette()}>
+          <div
+            ref={paletteDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command palette"
+            className="w-full max-w-lg overflow-hidden rounded-lg border border-divider bg-surface shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key !== "Tab" || !paletteDialog.current) return;
+              const focusable = Array.from(paletteDialog.current.querySelectorAll<HTMLElement>("input, a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])"));
+              if (focusable.length === 0) return;
+              const first = focusable[0]!;
+              const last = focusable[focusable.length - 1]!;
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }}
+          >
             <input
               ref={paletteInput}
               autoFocus

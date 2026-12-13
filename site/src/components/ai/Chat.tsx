@@ -14,16 +14,22 @@ export function Chat({ runId = null, turnstileSiteKey = null, compact = false }:
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const onToken = useCallback((value: string | null) => setToken(value), []);
 
   async function ask(question: string) {
     if (!question.trim() || busy) return;
+    if (turnstileSiteKey && !token) {
+      setMessages((list) => [...list, { role: "assistant", text: "Complete the check above the box, then ask again.", tone: "error" }]);
+      return;
+    }
     setBusy(true);
+    const submitToken = token;
     setMessages((list) => [...list, { role: "user", text: question }, { role: "assistant", text: "" }]);
     const update = (patch: (m: Message) => Message) => setMessages((list) => [...list.slice(0, -1), patch(list[list.length - 1]!)]);
     try {
-      const response = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, runId, turnstileToken: token }) });
+      const response = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, runId, turnstileToken: submitToken }) });
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -46,8 +52,13 @@ export function Chat({ runId = null, turnstileSiteKey = null, compact = false }:
       }
     } catch {
       update((m) => ({ ...m, text: "The copilot could not be reached. Check your connection and try again.", tone: "error" }));
+    } finally {
+      if (turnstileSiteKey) {
+        setToken(null);
+        setTurnstileReset((count) => count + 1);
+      }
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -90,7 +101,7 @@ export function Chat({ runId = null, turnstileSiteKey = null, compact = false }:
           </div>
         ))}
       </div>
-      {turnstileSiteKey && <Turnstile siteKey={turnstileSiteKey} onToken={onToken} />}
+      {turnstileSiteKey && <Turnstile siteKey={turnstileSiteKey} onToken={onToken} resetKey={turnstileReset} />}
       <form onSubmit={submit} className="flex items-end gap-2">
         <label className="flex-1">
           <span className="sr-only">Ask the copilot</span>

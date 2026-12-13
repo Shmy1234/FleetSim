@@ -2,16 +2,16 @@
 
 import { useEffect, useRef } from "react";
 
-type TurnstileApi = { render: (element: HTMLElement, options: { sitekey: string; callback: (token: string) => void; "expired-callback": () => void }) => string; remove: (id: string) => void };
+type TurnstileApi = { render: (element: HTMLElement, options: { sitekey: string; callback: (token: string) => void; "expired-callback": () => void }) => string; reset?: (id: string) => void; remove: (id: string) => void };
 
-export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (token: string | null) => void }) {
+export function Turnstile({ siteKey, onToken, resetKey = 0 }: { siteKey: string; onToken: (token: string | null) => void; resetKey?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const widgetRef = useRef<string | null>(null);
   useEffect(() => {
-    let widget: string | null = null;
     const render = () => {
       const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
-      if (!api || !ref.current || widget) return;
-      widget = api.render(ref.current, { sitekey: siteKey, callback: (token) => onToken(token), "expired-callback": () => onToken(null) });
+      if (!api || !ref.current || widgetRef.current) return;
+      widgetRef.current = api.render(ref.current, { sitekey: siteKey, callback: (token) => onToken(token), "expired-callback": () => onToken(null) });
     };
     if (!document.querySelector("script[data-turnstile]")) {
       const script = document.createElement("script");
@@ -25,8 +25,15 @@ export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (tok
     return () => {
       window.clearInterval(timer);
       const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
-      if (widget && api) api.remove(widget);
+      if (widgetRef.current && api) api.remove(widgetRef.current);
+      widgetRef.current = null;
     };
   }, [siteKey, onToken]);
+  useEffect(() => {
+    if (resetKey === 0) return;
+    const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+    if (widgetRef.current && api?.reset) api.reset(widgetRef.current);
+    onToken(null);
+  }, [resetKey, onToken]);
   return <div ref={ref} className="min-h-16" />;
 }

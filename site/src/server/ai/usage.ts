@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { dailyLimitFor, dayKey, nextWindow, usageSubject } from "@/lib/limits";
+import { dailyLimitFor, dayKey, usageSubject } from "@/lib/limits";
 import { getDb, schema } from "../db";
 
 export async function usageToday(viewer: { id: string; guest: boolean }, now = new Date()): Promise<{ used: number; limit: number }> {
@@ -22,14 +22,19 @@ export async function consumeDaily(viewer: { id: string; guest: boolean }, now =
 }
 
 export async function consumeIp(key: string, windowMs: number, max: number, now = Date.now()): Promise<boolean> {
-  const db = getDb();
-  const rows = await db.select().from(schema.ipLimits).where(eq(schema.ipLimits.key, key)).limit(1);
-  const current = rows[0] ? { windowStart: rows[0].windowStart, count: rows[0].count } : null;
-  const { state, allowed } = nextWindow(current, now, windowMs, max);
-  if (allowed) {
-    await db.insert(schema.ipLimits).values({ key, ...state }).onConflictDoUpdate({ target: schema.ipLimits.key, set: state });
-  }
-  return allowed;
+  const rows = await getDb()
+    .insert(schema.ipLimits)
+    .values({ key, windowStart: now, count: 1 })
+    .onConflictDoUpdate({
+      target: schema.ipLimits.key,
+      set: {
+        windowStart: sql`case when ${now} - ${schema.ipLimits.windowStart} >= ${windowMs} then ${now} else ${schema.ipLimits.windowStart} end`,
+        count: sql`case when ${now} - ${schema.ipLimits.windowStart} >= ${windowMs} then 1 else ${schema.ipLimits.count} + 1 end`,
+      },
+      setWhere: sql`(${now} - ${schema.ipLimits.windowStart} >= ${windowMs}) or (${schema.ipLimits.count} < ${max})`,
+    })
+    .returning({ key: schema.ipLimits.key });
+  return rows.length === 1;
 }
 
 export async function usageTotals(now = new Date()): Promise<{ subject: string; count: number }[]> {

@@ -74,6 +74,16 @@ test("every feature page renders real run data", async ({ page }) => {
 
 test("shortcuts open the palette and the ask panel", async ({ page }) => {
   await enterDemo(page);
+  const trigger = page.getByRole("button", { name: /Search pages and runs/i });
+  await trigger.focus();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Command palette" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.locator(":focus")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search pages and runs" }).fill("compare");
   await page.keyboard.press("Enter");
