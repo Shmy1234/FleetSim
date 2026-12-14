@@ -19,7 +19,7 @@ export function CompareView({ left, right }: { left: { planner: Planner; id: str
                 <span className="font-medium">{plannerLabel[side.planner]}</span>
                 <span className="num text-text-2">{frame.completed} tasks done</span>
               </figcaption>
-              <GridCanvas trace={side.trace} frame={frame} label={`${plannerLabel[side.planner]} replay`} />
+              <GridCanvas trace={side.trace} frame={frame} label={`${plannerLabel[side.planner]} replay`} ease={playback.playing ? 900 / (playback.speed * 4) : 160} />
             </figure>
           );
         })}

@@ -34,7 +34,16 @@ export function recordedTrail(trace: Trace, tick: number, robot: number, length 
   return cells;
 }
 
-function render(canvas: HTMLCanvasElement, trace: Trace, frame: Frame, selected: number | null, palette: Palette) {
+function lerp(a: [number, number], b: [number, number], k: number): [number, number] {
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+
+function render(canvas: HTMLCanvasElement, trace: Trace, frame: Frame, selected: number | null, palette: Palette, from: Frame | null = null, k = 1) {
+  const at = (index: number): [number, number] => {
+    const target = center(frame.robots[index]!.position);
+    const origin = from?.robots[index];
+    return origin && k < 1 ? lerp(center(origin.position), target, k) : target;
+  };
   const ratio = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(trace.width * CELL, trace.height * CELL));
   const width = Math.ceil(trace.width * CELL * ratio);
   const height = Math.ceil(trace.height * CELL * ratio);
@@ -80,7 +89,7 @@ function render(canvas: HTMLCanvasElement, trace: Trace, frame: Frame, selected:
     if (!robot.goal) return;
     const isSelected = selected === index;
     const color = modeColor(palette, robot.mode);
-    const [fx, fy] = center(robot.position);
+    const [fx, fy] = at(index);
     const [tx, ty] = center(robot.goal);
     context.strokeStyle = color;
     context.globalAlpha = isSelected ? 1 : 0.5;
@@ -116,7 +125,7 @@ function render(canvas: HTMLCanvasElement, trace: Trace, frame: Frame, selected:
     context.stroke();
   }
   frame.robots.forEach((robot, index) => {
-    const [x, y] = center(robot.position);
+    const [x, y] = at(index);
     context.fillStyle = robot.broken ? palette.broken : modeColor(palette, robot.mode);
     context.beginPath();
     context.roundRect(x - 12, y - 12, 24, 24, 4);
@@ -147,8 +156,13 @@ export function describeFrame(frame: Frame): string {
   return `Tick ${frame.tick}: ${frame.robots.length} robots, ${broken} broken, ${slowed} slowed, ${frame.blocked.length} blocked cells, ${frame.completed} tasks completed.`;
 }
 
-export function GridCanvas({ trace, frame, selected = null, onSelect, label }: { trace: Trace; frame: Frame; selected?: number | null; onSelect?: (robot: number | null) => void; label: string }) {
+function easeOut(k: number): number {
+  return 1 - (1 - k) ** 3;
+}
+
+export function GridCanvas({ trace, frame, selected = null, onSelect, label, ease = 0, className = "" }: { trace: Trace; frame: Frame; selected?: number | null; onSelect?: (robot: number | null) => void; label: string; ease?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const shown = useRef<Frame | null>(null);
   const [theme, setTheme] = useState(0);
   useEffect(() => {
     const bump = () => setTheme((value) => value + 1);
@@ -156,8 +170,26 @@ export function GridCanvas({ trace, frame, selected = null, onSelect, label }: {
     return () => window.removeEventListener("themechange", bump);
   }, []);
   useEffect(() => {
-    if (ref.current) render(ref.current, trace, frame, selected, readPalette());
-  }, [trace, frame, selected, theme]);
+    const canvas = ref.current;
+    if (!canvas) return;
+    const palette = readPalette();
+    const from = shown.current;
+    shown.current = frame;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!from || ease <= 0 || still || Math.abs(frame.tick - from.tick) !== 1) {
+      render(canvas, trace, frame, selected, palette);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ease);
+      render(canvas, trace, frame, selected, palette, from, easeOut(k));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [trace, frame, selected, theme, ease]);
   const pick = (event: MouseEvent<HTMLCanvasElement>) => {
     if (!onSelect) return;
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -167,6 +199,6 @@ export function GridCanvas({ trace, frame, selected = null, onSelect, label }: {
     onSelect(robot >= 0 ? robot : null);
   };
   return (
-    <canvas ref={ref} onClick={pick} role="img" aria-label={`${label}. ${describeFrame(frame)}`} className="block h-auto w-full rounded-md border border-divider" style={{ aspectRatio: `${trace.width} / ${trace.height}` }} />
+    <canvas ref={ref} onClick={pick} role="img" aria-label={`${label}. ${describeFrame(frame)}`} className={`block h-auto w-full rounded-md border border-divider ${className}`} style={{ aspectRatio: `${trace.width} / ${trace.height}` }} />
   );
 }

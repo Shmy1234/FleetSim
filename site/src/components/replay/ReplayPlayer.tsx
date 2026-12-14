@@ -17,7 +17,7 @@ export function ReplayPlayer({ trace, label, initialTick = 0 }: { trace: Trace; 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="grid gap-4">
-        <GridCanvas trace={trace} frame={frame} selected={selected} onSelect={setSelected} label={label} />
+        <GridCanvas trace={trace} frame={frame} selected={selected} onSelect={setSelected} label={label} ease={playback.playing ? 900 / (playback.speed * 4) : 160} />
         <Transport playback={playback} lastTick={lastTick} />
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {[
