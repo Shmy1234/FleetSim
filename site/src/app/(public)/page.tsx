@@ -30,6 +30,7 @@ export default function Home() {
     <main id="main">
       <section className="relative isolate overflow-hidden border-b border-divider">
         <FogAisles className="-z-10" />
+        <div className="hero-scrim -z-10" aria-hidden="true" />
         <div className="mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-center gap-6 px-6 py-20">
           <p className="font-display text-xl text-text-2">{TAGLINE}</p>
           <h1 className="max-w-3xl font-display text-5xl font-semibold leading-[1.05] sm:text-6xl">Watch a warehouse fleet work around breakdowns, tick by tick.</h1>

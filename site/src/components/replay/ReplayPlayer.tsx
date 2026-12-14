@@ -59,10 +59,10 @@ export function ReplayPlayer({ trace, label, initialTick = 0 }: { trace: Trace; 
           ) : (
             <ol className="mt-2 grid gap-1 text-sm">
               {trace.failures.map((failure, index) => {
-                const active = playback.tick >= failure.start && playback.tick < failure.start + failure.duration;
+                const active = playback.tick > failure.start && playback.tick <= failure.start + failure.duration;
                 return (
                   <li key={index}>
-                    <button type="button" onClick={() => playback.setTick(failure.start)} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 text-left hover:bg-surface-2 ${active ? "bg-accent-soft font-medium" : ""}`}>
+                    <button type="button" onClick={() => playback.setTick(failure.start + 1)} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 text-left hover:bg-surface-2 ${active ? "bg-accent-soft font-medium" : ""}`}>
                       <span>
                         {failureLabel[failure.kind]}
                         {failure.kind === "blocked_aisle" ? "" : ` on robot ${failure.robot}`}
