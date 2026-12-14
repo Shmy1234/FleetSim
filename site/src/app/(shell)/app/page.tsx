@@ -43,7 +43,7 @@ export default async function Dashboard() {
         ))}
       </dl>
       <RunResults />
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section>
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="font-display text-2xl font-semibold">Recent</h2>
@@ -54,7 +54,7 @@ export default async function Dashboard() {
           {recent.length === 0 ? (
             <p className="rounded-md border border-dashed border-divider-strong p-6 text-sm text-text-2">Nothing saved yet. Save a run from any replay to see it here.</p>
           ) : (
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
               {recent.map((item, index) => {
                 const Icon = kindIcon[item.kind];
                 return (
