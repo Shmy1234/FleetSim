@@ -17,6 +17,33 @@ To build from source, use Python 3.11+, Node 22+, CMake 3.20+ and a C++20 compil
 
 _Chrome capture of the production build at tick 69 of the seeded `local-1` native replay. The blocked aisle appears on the grid and in the failure schedule. All counters shown are simulated._
 
+## Hosted web app
+
+The [`site/`](site) folder is a Next.js app over the same 36 seeded runs: replay, fleet metrics, compare, scenario drafting, a saved library and a copilot that opens the nearest run. **Try the demo** signs into a shared, read-only workspace that resets every night.
+
+| Home | Warehouse replay at tick 70 | Phone |
+|---|---|---|
+| ![Home page with the live recorded-run board beside the headline](site/docs/screenshots/home-light-desktop.png) | ![Replay of local-r8-f10-s1 at tick 70 with the blocked aisle highlighted in the failure schedule](site/docs/screenshots/replay-dark-desktop.png) | ![Home page at 390 px in dark mode](site/docs/screenshots/home-dark-phone.png) |
+
+### Look and motion
+
+- The hero plays a 140-tick window of the recorded `local-r8-f10-s1` run on a glass panel, and its counters come straight from the trace. It pauses when it leaves the screen or the tab is hidden.
+- In replay and compare, robots glide between recorded cells instead of jumping. Jumping to a failure lands on the first frame where it is visible.
+- Headline totals count up, cards and charts animate in as you scroll, and app pages fade in on navigation. Cards lift on hover.
+- Parallax warehouse racks and drifting fog sit behind the hero, under a fine grain overlay, with Barlow Condensed as the display face.
+- With `prefers-reduced-motion` set, every animation is off and the final values show immediately. Every number shown comes from the seeded runs.
+
+### Run it locally
+
+```sh
+cd site
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+`DATABASE_URL` can be left empty to use an embedded PGlite database. Variables are listed in [`site/.env.example`](site/.env.example). Checks: `npm run lint`, `npm run types`, `npm test`, `npm run build`, `npm run e2e`.
+
 ## Headline Performance & Verification Metrics
 
 Native C++ results from `node tools/report.mjs web/public/data/bench.json` after `node tools/demo.mjs --no-serve` on 2026-12-11: MSVC 14.44 Release build with Ninja on an AMD Ryzen 7 5825U under Windows 11. Scenario: 8 robots, 400 ticks, 10 scheduled failures, seeds 1 to 5 for both planners. Values are mean +/- sample standard deviation.
