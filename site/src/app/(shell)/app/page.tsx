@@ -1,4 +1,6 @@
 import { RunResults } from "@/components/replay/RunResults";
+import { CountUp } from "@/components/motion/CountUp";
+import type { CSSProperties } from "react";
 import { ArrowRight, Boxes, GitCompare, Play } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink, Nudge } from "@/components/ui/Button";
@@ -20,9 +22,9 @@ export default async function Dashboard() {
   const viewer = await requireViewer();
   const [recent, folders, items, usage] = await Promise.all([recentItems(viewer.id), listFolders(viewer.id), listItems(viewer.id), usageToday(viewer)]);
   const ticks = RUNS.reduce((sum, run) => sum + run.ticks, 0);
-  const stats: [string, string | number][] = [
+  const stats: [string, number][] = [
     ["Seeded runs", RUNS.length],
-    ["Simulated ticks", ticks.toLocaleString("en-US")],
+    ["Simulated ticks", ticks],
     ["Saved items", items.length],
     ["Folders", folders.length],
     ["AI questions left", Math.max(0, usage.limit - usage.used)],
@@ -31,10 +33,12 @@ export default async function Dashboard() {
     <>
       <PageHeader title={viewer.guest ? "Welcome to the demo" : `Welcome back, ${viewer.name.split(" ")[0]}`} description="Start from a sample, replay a run tick by tick, or describe a scenario and let the copilot find it." />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {stats.map(([name, value]) => (
-          <div key={name} className="rounded-md border border-divider bg-surface p-4">
+        {stats.map(([name, value], index) => (
+          <div key={name} data-reveal style={{ "--i": index } as CSSProperties} className="lift rounded-md border border-divider bg-surface p-4">
             <dt className="text-sm text-text-2">{name}</dt>
-            <dd className="num mt-1 text-2xl font-semibold">{value}</dd>
+            <dd className="mt-1 text-2xl font-semibold">
+              <CountUp value={value} />
+            </dd>
           </div>
         ))}
       </dl>
@@ -51,11 +55,11 @@ export default async function Dashboard() {
             <p className="rounded-md border border-dashed border-divider-strong p-6 text-sm text-text-2">Nothing saved yet. Save a run from any replay to see it here.</p>
           ) : (
             <ul className="grid gap-2">
-              {recent.map((item) => {
+              {recent.map((item, index) => {
                 const Icon = kindIcon[item.kind];
                 return (
-                  <li key={item.id}>
-                    <Link href={hrefFor(item)} className="flex min-h-12 items-center gap-3 rounded-md border border-divider bg-surface px-4 py-2 hover:bg-surface-2">
+                  <li key={item.id} data-reveal style={{ "--i": index } as CSSProperties}>
+                    <Link href={hrefFor(item)} className="lift flex min-h-12 items-center gap-3 rounded-md border border-divider bg-surface px-4 py-2 hover:bg-surface-2">
                       <Icon size={18} aria-hidden="true" className="text-text-2" />
                       <span className="flex-1 truncate font-medium">{item.name}</span>
                       <span className="num text-xs text-text-2">{item.runId}</span>
@@ -66,7 +70,7 @@ export default async function Dashboard() {
             </ul>
           )}
         </section>
-        <section className="rounded-md border border-divider bg-surface p-5">
+        <section data-reveal style={{ "--i": 2 } as CSSProperties} className="surface-glass rounded-md border border-divider p-5">
           <h2 className="font-display text-2xl font-semibold">Quick start</h2>
           <ol className="mt-3 grid list-decimal gap-2 pl-5 text-sm">
             <li>Open the blocked-aisle replay and press play.</li>

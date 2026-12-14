@@ -32,7 +32,7 @@ export function LineChart({ title, series, xLabel, yLabel, xValues }: { title: s
     setHover(Math.min(length - 1, Math.max(0, Math.round(ratio * (length - 1)))));
   };
   return (
-    <figure className="rounded-md border border-divider bg-surface p-4">
+    <figure data-reveal className="rounded-md border border-divider bg-surface p-4">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-medium" id={`${id}-t`}>
           {title}
@@ -69,7 +69,7 @@ export function LineChart({ title, series, xLabel, yLabel, xValues }: { title: s
           {series.map((s) => {
             const last = s.values.length - 1;
             return (
-              <g key={s.name}>
+              <g key={s.name} className="chart-series">
                 <polyline fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeDasharray={s.dashed ? "6 4" : undefined} points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
                 <text x={x(last) + 6} y={y(s.values[last] ?? 0)} dominantBaseline="middle" className="fill-[var(--text)] text-[11px]">
                   {s.name.split(" ")[0]}

@@ -26,7 +26,7 @@ export function ReplayPlayer({ trace, label, initialTick = 0 }: { trace: Trace; 
             ["Deadlocks", frame.deadlocks],
             ["Blocked cells", frame.blocked.length],
           ].map(([name, value]) => (
-            <div key={name} className="rounded-md border border-divider bg-surface p-3">
+            <div key={name} className="lift rounded-md border border-divider bg-surface p-3">
               <dt className="text-text-2">{name}</dt>
               <dd className="num mt-1 text-xl font-semibold">{value}</dd>
             </div>
