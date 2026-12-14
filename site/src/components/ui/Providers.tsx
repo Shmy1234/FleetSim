@@ -2,6 +2,7 @@
 
 import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import { useEffect, type ReactNode } from "react";
+import { RevealObserver } from "@/components/motion/RevealObserver";
 
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -18,7 +19,10 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
   return (
     <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <MotionConfig reducedMotion="user">
+        {children}
+        <RevealObserver />
+      </MotionConfig>
     </LazyMotion>
   );
 }

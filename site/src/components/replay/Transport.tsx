@@ -3,7 +3,9 @@
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { SPEEDS, type usePlayback } from "./usePlayback";
 
-const iconButton = "inline-flex size-11 items-center justify-center rounded-md border border-divider-strong bg-surface hover:bg-surface-2";
+const iconBase = "inline-flex size-11 items-center justify-center rounded-md border";
+const iconButton = `${iconBase} border-divider-strong bg-surface hover:bg-surface-2`;
+const playButton = `${iconBase} border-accent bg-accent text-on-accent shadow-[0_6px_18px_-8px_var(--accent)] hover:bg-accent-hover`;
 
 export function Transport({ playback, lastTick, label = "Tick" }: { playback: ReturnType<typeof usePlayback>; lastTick: number; label?: string }) {
   const { tick, setTick, playing, toggle, speed, setSpeed } = playback;
@@ -12,7 +14,7 @@ export function Transport({ playback, lastTick, label = "Tick" }: { playback: Re
       <button type="button" className={iconButton} onClick={() => setTick(tick - 1)} aria-label="Previous tick">
         <SkipBack size={16} aria-hidden="true" />
       </button>
-      <button type="button" className={`${iconButton} bg-accent text-on-accent hover:bg-accent-hover`} onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
+      <button type="button" className={playButton} onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
         {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
       </button>
       <button type="button" className={iconButton} onClick={() => setTick(tick + 1)} aria-label="Next tick">

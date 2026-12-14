@@ -11,7 +11,7 @@ export function UseCases({ slides }: { slides: Slide[] }) {
   const slide = slides[index]!;
   const go = (delta: number) => setIndex((current) => (current + delta + slides.length) % slides.length);
   return (
-    <section aria-roledescription="carousel" aria-labelledby="use-cases-title" className="mx-auto w-full max-w-6xl px-6 py-16">
+    <section data-reveal aria-roledescription="carousel" aria-labelledby="use-cases-title" className="mx-auto w-full max-w-6xl px-6 py-16">
       <div className="mb-6 flex items-end justify-between gap-4">
         <h2 id="use-cases-title" className="font-display text-3xl font-semibold">
           Recorded scenarios
@@ -26,8 +26,8 @@ export function UseCases({ slides }: { slides: Slide[] }) {
         </div>
       </div>
       <div aria-live="polite" className="grid gap-8 border-t border-divider pt-8 md:grid-cols-[1.2fr_1fr]" role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${slides.length}: ${slide.title}`}>
-        <div className="overflow-hidden rounded-md border border-divider bg-surface">{slide.still}</div>
-        <div className="flex flex-col gap-4">
+        <div key={slide.id} className="slide-in lift overflow-hidden rounded-md border border-divider bg-surface">{slide.still}</div>
+        <div key={`${slide.id}-copy`} className="slide-in flex flex-col gap-4">
           <h3 className="font-display text-2xl font-semibold">{slide.title}</h3>
           <p className="text-lg">{slide.outcome}</p>
           <p className="num text-sm text-text-2">{slide.meta}</p>
@@ -52,7 +52,7 @@ export function UseCases({ slides }: { slides: Slide[] }) {
             onClick={() => setIndex(itemIndex)}
             className="flex h-11 items-center px-1"
           >
-            <span className={`block h-1.5 w-8 rounded-full ${itemIndex === index ? "bg-accent" : "bg-divider"}`} />
+            <span className={`block h-1.5 rounded-full transition-all duration-300 ${itemIndex === index ? "w-12 bg-accent" : "w-8 bg-divider hover:bg-divider-strong"}`} />
           </button>
         ))}
       </div>

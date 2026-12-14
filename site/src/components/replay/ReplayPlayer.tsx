@@ -17,7 +17,7 @@ export function ReplayPlayer({ trace, label, initialTick = 0 }: { trace: Trace; 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="grid gap-4">
-        <GridCanvas trace={trace} frame={frame} selected={selected} onSelect={setSelected} label={label} />
+        <GridCanvas trace={trace} frame={frame} selected={selected} onSelect={setSelected} label={label} ease={playback.playing ? 900 / (playback.speed * 4) : 160} />
         <Transport playback={playback} lastTick={lastTick} />
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {[
@@ -26,7 +26,7 @@ export function ReplayPlayer({ trace, label, initialTick = 0 }: { trace: Trace; 
             ["Deadlocks", frame.deadlocks],
             ["Blocked cells", frame.blocked.length],
           ].map(([name, value]) => (
-            <div key={name} className="rounded-md border border-divider bg-surface p-3">
+            <div key={name} className="lift rounded-md border border-divider bg-surface p-3">
               <dt className="text-text-2">{name}</dt>
               <dd className="num mt-1 text-xl font-semibold">{value}</dd>
             </div>
@@ -59,10 +59,10 @@ export function ReplayPlayer({ trace, label, initialTick = 0 }: { trace: Trace; 
           ) : (
             <ol className="mt-2 grid gap-1 text-sm">
               {trace.failures.map((failure, index) => {
-                const active = playback.tick >= failure.start && playback.tick < failure.start + failure.duration;
+                const active = playback.tick > failure.start && playback.tick <= failure.start + failure.duration;
                 return (
                   <li key={index}>
-                    <button type="button" onClick={() => playback.setTick(failure.start)} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 text-left hover:bg-surface-2 ${active ? "bg-accent-soft font-medium" : ""}`}>
+                    <button type="button" onClick={() => playback.setTick(failure.start + 1)} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 text-left hover:bg-surface-2 ${active ? "bg-accent-soft font-medium" : ""}`}>
                       <span>
                         {failureLabel[failure.kind]}
                         {failure.kind === "blocked_aisle" ? "" : ` on robot ${failure.robot}`}
