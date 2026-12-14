@@ -200,13 +200,14 @@ body::after {
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   [data-reveal] {
-    transition: opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    transition-delay: calc(var(--i, 0) * 70ms);
+    clip-path: inset(-48px);
+    transition: clip-path 800ms cubic-bezier(0.2, 0.7, 0.2, 1), translate 800ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 220ms ease, border-color 220ms ease;
+    transition-delay: calc(var(--i, 0) * 70ms), calc(var(--i, 0) * 70ms), 0ms, 0ms, 0ms;
   }
 
   [data-reveal]:not([data-shown]) {
-    opacity: 0;
-    transform: translateY(14px);
+    clip-path: inset(-48px -48px 100% -48px);
+    translate: 0 14px;
   }
 
   [data-reveal]:not([data-shown]) .chart-series {
@@ -232,8 +233,8 @@ body::after {
 }
 
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { translate: 0 10px; filter: blur(3px); }
+  to { translate: 0 0; filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

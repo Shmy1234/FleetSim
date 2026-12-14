@@ -35,8 +35,7 @@ export function CountUp({ value, decimals = 0, duration = 1100, className = "" }
   }, [value, duration]);
   return (
     <span ref={ref} className={`num inline-block text-left ${className}`} style={{ minWidth: `${final.length}ch` }}>
-      <span aria-hidden="true">{format(shown, decimals)}</span>
-      <span className="sr-only">{final}</span>
+      {format(shown, decimals)}
     </span>
   );
 }
