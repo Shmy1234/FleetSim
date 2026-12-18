@@ -7,6 +7,12 @@
 
 Across the [36 simulated runs](site/data/runs/index.json), the fleet completed **2,390 tasks over 14,400 ticks** with **180 injected failures, zero collisions and zero deadlocks**. In the separate five-seed benchmark below, local repair averaged 266 wait ticks per run versus 303.4 for global replanning.
 
+## In short
+
+*Warehouse robot fleet simulation.* I built FleetSim, an interactive warehouse robot simulator that reroutes robots when their paths become blocked. I implemented and compared fleet-wide replanning with targeted route repair. Across fifty simulated failures, targeted repair reduced average robot waiting from just over three hundred time steps to two hundred sixty-six, although it took longer to compute. I measured both sides of that trade-off.
+
+**Walkthrough video:** [watch the 2-minute captioned demo](docs/media/walkthrough.mp4). It has no voiceover; captions are burned in, and an [SRT copy](docs/media/walkthrough.srt) is alongside.
+
 ## Local distribution
 
 Extract the platform ZIP and run `node start.mjs` with Node 22+. Open the printed URL for the 3D view, Plan fallback and live C++ fault injection. See [keyboard and launcher instructions](docs/distribution.md).
