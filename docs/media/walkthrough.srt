@@ -1,79 +1,105 @@
 1
-00:00:00,000 --> 00:00:08,000
-I built FleetSim, a warehouse robot simulator
-that reroutes robots when paths are blocked.
+00:00:00,000 --> 00:00:03,920
+Eight warehouse robots. Everything's moving.
 
 2
-00:00:08,000 --> 00:00:16,000
-One closed aisle can interrupt robots across
-a warehouse. Which routes need to change?
+00:00:03,920 --> 00:00:06,840
+At tick 68, an aisle closes.
 
 3
-00:00:16,000 --> 00:00:24,000
-I open the blocked-aisle replay
-with eight robots in the flat plan view.
+00:00:06,840 --> 00:00:12,040
+Should a robot across the warehouse
+have to change its route?
 
 4
-00:00:24,000 --> 00:00:32,000
-I pause at tick 68, right as the aisle
-becomes blocked in the failure schedule.
+00:00:12,040 --> 00:00:17,480
+I built a warehouse simulator
+to compare two ways of responding.
 
 5
-00:00:32,000 --> 00:00:40,000
-I can select a robot to see where it
-has been during the last 14 ticks.
+00:00:17,480 --> 00:00:23,600
+This is a seeded run. I can replay
+the same traffic and failure schedule.
 
 6
-00:00:40,000 --> 00:00:48,000
-The two runs use the same failure schedule.
-Watch their positions change after the blockage.
+00:00:23,600 --> 00:00:27,640
+Selecting robot 2 shows the path it just took.
 
 7
-00:00:48,000 --> 00:00:56,000
-Global replanning is on the left
-and local repair on the right.
+00:00:27,640 --> 00:00:33,960
+Its history tells me where it's been.
+I also need to know where it's headed.
 
 8
-00:00:56,000 --> 00:01:04,000
-Local repair reconsiders robots near the failure
-and those whose routes pass nearby.
+00:00:33,960 --> 00:00:40,000
+A robot can be far from the blockage
+and still be on a collision course.
 
 9
-00:01:04,000 --> 00:01:12,000
-This C++ check asks whether a robot or any
-planned cell falls within the repair radius.
+00:00:40,000 --> 00:00:46,680
+I check the robot's current position
+and the cells in its remaining plan.
 
 10
-00:01:12,000 --> 00:01:20,000
-Distance counts horizontal and vertical
-grid steps. Walls can still lengthen the trip.
+00:00:46,680 --> 00:00:52,920
+The first check measures horizontal
+and vertical steps on the grid.
 
 11
-00:01:20,000 --> 00:01:28,000
-Now I compare the same seed first, then
-cut to the separate five-seed results table.
+00:00:52,920 --> 00:01:00,600
+The second includes a robot if any cell of its
+planned route enters the repair radius.
 
 12
-00:01:28,000 --> 00:01:36,000
-Keep two different clocks in mind: simulated
-waiting time and real compute time.
+00:01:00,600 --> 00:01:06,160
+I put local repair on the left
+and global replanning on the right.
 
 13
-00:01:36,000 --> 00:01:44,000
-Across 50 simulated failures, 5 seeds with 10
-each, I measured average robot waiting.
+00:01:06,160 --> 00:01:10,200
+Same aisle. Same instant. Watch the two grids.
 
 14
-00:01:44,000 --> 00:01:52,000
-Targeted repair cut average waiting from 303.4
-time steps to 266.0, compared with global.
+00:01:10,200 --> 00:01:13,960
+On the right, every robot gets a new plan.
 
 15
-00:01:52,000 --> 00:02:00,000
-But targeted repair took longer to compute:
-91.2 ms on average versus 72.7 ms.
+00:01:13,960 --> 00:01:18,840
+On the left, only the affected part of the fleet replans.
 
 16
-00:02:00,000 --> 00:02:08,000
-These times came from a simulation. A real
-controller would still need to finish planning in time.
+00:01:18,840 --> 00:01:22,960
+The robots start ending up in different places.
+
+17
+00:01:22,960 --> 00:01:28,320
+That was one run. I measured
+both strategies across five seeds.
+
+18
+00:01:28,320 --> 00:01:33,600
+I counted how long robots waited
+and timed the program itself.
+
+19
+00:01:33,600 --> 00:01:39,000
+Targeted repair cut the average from 303.4 ticks to 266.
+
+20
+00:01:39,000 --> 00:01:42,680
+Then I checked how long my computer took.
+
+21
+00:01:42,680 --> 00:01:49,000
+The result flipped. Targeted repair
+actually took longer to compute.
+
+22
+00:01:49,000 --> 00:01:54,800
+I would check the controller's time
+budget before picking a strategy.
+
+23
+00:01:54,800 --> 00:02:00,920
+A shorter line on the floor only helps
+if the next plan is ready in time.
