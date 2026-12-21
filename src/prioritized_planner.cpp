@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <map>
+#include <numeric>
+#include <utility>
 
 #include "fleetsim/reservation_table.hpp"
 
@@ -47,31 +50,123 @@ std::vector<RobotId> by_priority(const Fleet& fleet, std::vector<RobotId> robots
   return robots;
 }
 
+bool compatible(const Robot& robot, const ReservationTable& table, const PlanningContext& context) {
+  Cell previous = robot.position;
+  Tick time = context.now;
+  for (const Cell cell : robot.plan) {
+    if (!context.map.is_free(cell) || context.blocked.contains(cell) ||
+        manhattan_distance(previous, cell) > 1 || table.is_swap_taken(previous, cell, time) ||
+        table.is_vertex_taken(cell, time + 1)) {
+      return false;
+    }
+    previous = cell;
+    ++time;
+  }
+  return table.is_free_from(previous, time);
 }
 
-int replan_robots(Fleet& fleet, const std::vector<RobotId>& robots,
-                  const PlanningContext& context) {
-  const std::vector<RobotId> ordered = by_priority(fleet, robots);
-  std::vector<char> selected(fleet.size(), 0);
-  for (RobotId id : ordered) {
-    selected[static_cast<std::size_t>(id)] = 1;
-    fleet[static_cast<std::size_t>(id)].plan.clear();
+std::vector<RobotId> invalidate_dependents(Fleet& fleet) {
+  std::map<Cell, std::vector<RobotId>> visitors;
+  std::vector<Cell> parked;
+  for (const Robot& robot : fleet) {
+    if (robot.plan.empty()) {
+      parked.push_back(robot.position);
+    }
+    for (Cell cell : robot.plan) {
+      visitors[cell].push_back(robot.id);
+    }
+  }
+  std::vector<RobotId> repair;
+  while (!parked.empty()) {
+    const Cell cell = parked.back();
+    parked.pop_back();
+    for (RobotId id : visitors[cell]) {
+      Robot& robot = fleet[static_cast<std::size_t>(id)];
+      if (!robot.plan.empty()) {
+        robot.plan.clear();
+        parked.push_back(robot.position);
+        repair.push_back(id);
+      }
+    }
+  }
+  return repair;
+}
+
+std::vector<RobotId> prepare(Fleet& fleet, std::vector<RobotId> selected,
+                             ReservationTable& table, const PlanningContext& context) {
+  std::set<RobotId> pending(selected.begin(), selected.end());
+  for (Robot& robot : fleet) {
+    if (pending.contains(robot.id) || !has_search_goal(robot, context.now)) {
+      robot.plan.clear();
+    }
+    if (!has_search_goal(robot, context.now)) {
+      reserve_robot(table, robot, context.now);
+    } else if (!pending.contains(robot.id)) {
+      if (robot.plan.empty() || compatible(robot, table, context)) {
+        reserve_robot(table, robot, context.now);
+      } else {
+        robot.plan.clear();
+        selected.push_back(robot.id);
+      }
+    }
+  }
+  return by_priority(fleet, std::move(selected));
+}
+
+void repair_dependents(Fleet& fleet, const PlanningContext& context, std::vector<int>& work) {
+  const auto repair = by_priority(fleet, invalidate_dependents(fleet));
+  if (repair.empty()) {
+    return;
   }
   ReservationTable table;
+  std::set<Cell> blocked = context.blocked;
+  const std::set<RobotId> pending(repair.begin(), repair.end());
   for (const Robot& robot : fleet) {
-    if (selected[static_cast<std::size_t>(robot.id)] == 0 ||
-        !has_search_goal(robot, context.now)) {
+    if (pending.contains(robot.id)) {
+      blocked.insert(robot.position);
+    } else {
       reserve_robot(table, robot, context.now);
     }
   }
-  int expansions = 0;
-  for (RobotId id : ordered) {
-    Robot& robot = fleet[static_cast<std::size_t>(id)];
-    if (has_search_goal(robot, context.now)) {
-      expansions += plan_robot(robot, table, context);
+  for (RobotId id : repair) {
+    const auto index = static_cast<std::size_t>(id);
+    Robot& robot = fleet[index];
+    if (!context.blocked.contains(robot.position)) {
+      blocked.erase(robot.position);
+    }
+    SearchLimits remaining = context.limits;
+    remaining.max_expansions -= work[index];
+    if (has_search_goal(robot, context.now) && remaining.max_expansions > 0) {
+      work[index] += plan_robot(robot, table, {context.map, blocked, remaining, context.now});
+    } else {
+      reserve_robot(table, robot, context.now);
     }
   }
-  return expansions;
+}
+
+}
+
+PlanningResult replan_robots(Fleet& fleet, const std::vector<RobotId>& robots,
+                             const PlanningContext& context) {
+  ReservationTable table;
+  std::vector<int> work(fleet.size());
+  for (RobotId id : prepare(fleet, robots, table, context)) {
+    const auto index = static_cast<std::size_t>(id);
+    Robot& robot = fleet[index];
+    if (has_search_goal(robot, context.now)) {
+      work[index] = plan_robot(robot, table, context);
+    }
+  }
+  repair_dependents(fleet, context, work);
+  PlanningResult result;
+  result.expansions = std::accumulate(work.begin(), work.end(), 0);
+  for (const Robot& robot : fleet) {
+    if (has_search_goal(robot, context.now) &&
+        goal_of(robot) != (robot.plan.empty() ? robot.position : robot.plan.back())) {
+      result.unresolved.push_back(robot.id);
+    }
+  }
+  return result;
 }
 
 }

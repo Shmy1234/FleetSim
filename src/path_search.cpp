@@ -17,6 +17,7 @@ struct Node {
   int priority;
   Tick time;
   Cell cell;
+  Tick until;
 };
 
 struct LowerPriorityFirst {
@@ -70,14 +71,18 @@ class SpaceTimeSearch {
 
   SearchResult run() {
     SearchResult result;
-    open_.push(Node{heuristic(request_.start), request_.start_time, request_.start});
+    open_.push(Node{priority(request_.start_time, request_.start), request_.start_time,
+                    request_.start,
+                    free_until(request_.start, request_.start_time)});
     while (!open_.empty()) {
       const Node node = open_.top();
       open_.pop();
       const StateKey key{node.cell.x, node.cell.y, node.time};
-      if (!closed_.insert(key).second) {
+      const StateKey interval{node.cell.x, node.cell.y, node.until};
+      if (dominated(interval, node.time)) {
         continue;
       }
+      closed_[interval] = node.time;
       if (is_goal(node.cell, node.time)) {
         result.path = reconstruct(key);
         break;
@@ -100,39 +105,44 @@ class SpaceTimeSearch {
     return cell == request_.goal && world_.reservations.is_free_from(cell, time);
   }
 
-  bool can_move(const Cell& from, const Cell& to, Tick depart_time) const {
-    const ReservationTable& reservations = world_.reservations;
-    if (reservations.is_vertex_taken(to, depart_time + 1)) {
-      return false;
-    }
-    if (from == to) {
-      return true;
-    }
-    return world_.map.is_free(to) && !world_.blocked.contains(to) && heuristic(to) >= 0 &&
-           !reservations.is_swap_taken(from, to, depart_time);
+  Tick free_until(Cell cell, Tick arrival) const {
+    return world_.reservations.free_until(cell, arrival, request_.start_time + limits_.horizon);
   }
 
   void expand(const Node& node) {
-    try_push(node, node.cell);
     for (const Cell& delta : kNeighborOffsets) {
       const Cell next = offset_cell(node.cell, delta);
-      if (world_.map.in_bounds(next)) {
-        try_push(node, next);
+      if (world_.map.is_free(next) && !world_.blocked.contains(next) && heuristic(next) >= 0) {
+        visit_intervals(node, next);
       }
     }
   }
 
-  void try_push(const Node& from, const Cell& to) {
-    if (!can_move(from.cell, to, from.time)) {
-      return;
+  bool dominated(const StateKey& interval, Tick arrival) const {
+    const auto found = closed_.find(interval);
+    return found != closed_.end() && found->second <= arrival;
+  }
+
+  int priority(Tick arrival, Cell cell) const {
+    const auto budget = static_cast<std::size_t>(std::max(0, limits_.max_expansions));
+    const int weight = distance_.size() > budget ? 10 : 1;
+    return arrival - request_.start_time + weight * heuristic(cell);
+  }
+
+  void visit_intervals(const Node& from, Cell to) {
+    const Tick latest = std::min(from.until + 1, request_.start_time + limits_.horizon);
+    for (Tick arrival = from.time + 1; arrival <= latest; ++arrival) {
+      const Tick until = free_until(to, arrival);
+      if (until < arrival || world_.reservations.is_swap_taken(from.cell, to, arrival - 1)) {
+        continue;
+      }
+      const StateKey key{to.x, to.y, arrival};
+      if (!dominated({to.x, to.y, until}, arrival) &&
+          parent_.emplace(key, StateKey{from.cell.x, from.cell.y, from.time}).second) {
+        open_.push(Node{priority(arrival, to), arrival, to, until});
+      }
+      arrival = until;
     }
-    const Tick arrival = from.time + 1;
-    const StateKey key{to.x, to.y, arrival};
-    if (closed_.contains(key)) {
-      return;
-    }
-    parent_.emplace(key, StateKey{from.cell.x, from.cell.y, from.time});
-    open_.push(Node{(arrival - request_.start_time) + heuristic(to), arrival, to});
   }
 
   std::vector<Cell> reconstruct(StateKey last) const {
@@ -140,7 +150,10 @@ class SpaceTimeSearch {
     std::vector<Cell> path;
     while (last != first) {
       path.push_back(Cell{last[0], last[1]});
+      const Tick arrival = last[2];
       last = parent_.at(last);
+      const auto waits = static_cast<std::size_t>(arrival - last[2] - 1);
+      path.insert(path.end(), waits, Cell{last[0], last[1]});
     }
     std::reverse(path.begin(), path.end());
     return path;
@@ -151,7 +164,7 @@ class SpaceTimeSearch {
   const SearchLimits& limits_;
   std::vector<int> distance_;
   std::priority_queue<Node, std::vector<Node>, LowerPriorityFirst> open_;
-  std::set<StateKey> closed_;
+  std::map<StateKey, Tick> closed_;
   std::map<StateKey, StateKey> parent_;
   int expansions_{0};
 };

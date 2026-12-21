@@ -17,7 +17,12 @@ struct PlanningContext {
   Tick now;
 };
 
-int replan_robots(Fleet& fleet, const std::vector<RobotId>& robots,
-                  const PlanningContext& context);
+struct PlanningResult {
+  int expansions{0};
+  std::vector<RobotId> unresolved;
+};
+
+PlanningResult replan_robots(Fleet& fleet, const std::vector<RobotId>& robots,
+                             const PlanningContext& context);
 
 }

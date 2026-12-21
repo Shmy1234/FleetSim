@@ -155,7 +155,7 @@ void Simulation::replan(const Disruption& disruption) {
   }
   const std::vector<RobotId> robots(chosen.begin(), chosen.end());
   const PlanningContext context{map_, blocked_, config_.limits, now_};
-  metrics_.search_expansions += replan_robots(fleet_, robots, context);
+  metrics_.search_expansions += replan_robots(fleet_, robots, context).expansions;
   ++metrics_.replan_events;
   metrics_.robots_replanned += static_cast<int>(robots.size());
 }
