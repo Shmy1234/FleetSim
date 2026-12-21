@@ -31,8 +31,16 @@ add_executable(fleetsim_bench app/bench.cpp)
 target_link_libraries(fleetsim_bench PRIVATE fleetsim_core)
 fleetsim_warnings(fleetsim_bench)
 
+add_executable(fleetsim_mapf app/mapf.cpp)
+target_link_libraries(fleetsim_mapf PRIVATE fleetsim_core)
+fleetsim_warnings(fleetsim_mapf)
+
 if(FLEETSIM_BUILD_TESTS)
   enable_testing()
+  find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME warehouse_contract
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_warehouse.py
+            $<TARGET_FILE:fleetsim_mapf>)
   include(FetchContent)
   FetchContent_Declare(googletest
     GIT_REPOSITORY https://github.com/google/googletest.git
