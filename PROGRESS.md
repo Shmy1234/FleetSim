@@ -2,6 +2,10 @@
 
 ## 21 December 2026
 
+- Issue #21 on `fix/21-jsdom-audit` updates the visualizer test environment from jsdom 25.0.1 and parse5 7.3.0 to jsdom 28.1.0 and parse5 8.1.1. Production dependencies are unchanged.
+- After `npm ci`, `npm audit --include=dev` fell from two high findings to zero. `npm audit --omit=dev` stayed at zero. `npm run build` passed on Node 26.13.1.
+- Vitest 5.1.2 passed all 128 tests on Node 22.12.0 and 24.0.0 with three workers. The schedule test matches the full accessible name returned by jsdom 28, which joins the tick range and hidden text without a space.
+
 - Issue #19 on `fix/19-parked-conflicts` repairs earlier routes invalidated by parking, reports unresolved goals and searches safe intervals. Retries share the original search budget.
 - [Matched warehouse results](docs/warehouse-repair.md) include all 45 standard and five control rows. All three 100-agent prefixes passed clean and closed with both repair policies. Larger prefixes remain incomplete or timed out. The [baseline](docs/warehouse.md) is unchanged.
 - The 36 lifelong simulations completed 3,074 deliveries with zero collisions or detected deadlocks. Both policies waited more in the five-seed benchmark. Keep the published replay set distinct from the rerun.

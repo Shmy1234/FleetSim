@@ -224,7 +224,7 @@ describe("App", () => {
     expect(screen.getByRole("img", { name: /Tick 3:/ })).toBeTruthy();
 
     const scheduleButton = screen.getByRole("button", {
-      name: /Blocked aisle · cell 2,1 Ended t1–3 ticks 1 to 3\. Jump to tick 1/,
+      name: "Blocked aisle · cell 2,1 Ended t1–3ticks 1 to 3. Jump to tick 1",
     });
     fireEvent.click(scheduleButton);
     expect(screen.getByRole("img", { name: /Tick 1:/ })).toBeTruthy();
