@@ -34,7 +34,7 @@ void solve(const GridMap& map, Fleet& fleet, const ReplanPolicy& policy, Cell fa
   const SearchLimits limits{512, 4000};
   const auto start = std::chrono::steady_clock::now();
   auto selected = policy.select(fleet, Disruption{{fault}, {}});
-  const int expansions = replan_robots(fleet, selected, {map, blocked, limits, 0});
+  const int expansions = replan_robots(fleet, selected, {map, blocked, limits, 0}).expansions;
   const auto elapsed = std::chrono::steady_clock::now() - start;
   std::cout << expansions << ' ' << std::chrono::duration<double, std::milli>(elapsed).count()
             << ' ' << selected.size() << '\n';

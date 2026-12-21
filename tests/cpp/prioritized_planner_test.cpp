@@ -18,7 +18,7 @@ int replan_all(Fleet& fleet, const GridMap& map, const std::set<Cell>& blocked) 
   for (const Robot& robot : fleet) {
     ids.push_back(robot.id);
   }
-  return replan_robots(fleet, ids, PlanningContext{map, blocked, limits, 0});
+  return replan_robots(fleet, ids, PlanningContext{map, blocked, limits, 0}).expansions;
 }
 
 TEST(PrioritizedPlanner, PlansASingleRobotToItsGoal) {
@@ -78,6 +78,58 @@ TEST(PrioritizedPlanner, UnselectedRobotsKeepTheirPlans) {
   replan_robots(fleet, {0}, PlanningContext{map, blocked, limits, 0});
   EXPECT_EQ(fleet[1].plan, kept);
   EXPECT_FALSE(fleet[0].plan.empty());
+}
+
+TEST(PrioritizedPlanner, FailedSearchDivertsEarlierPathAroundOccupiedStart) {
+  const GridMap map = *GridMap::parse("....\n....\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{2, 0}),
+              robot_heading_to(1, Cell{1, 0}, Cell{3, 1})};
+  replan_all(fleet, map, {{3, 1}});
+  EXPECT_TRUE(fleet[1].plan.empty());
+  ASSERT_EQ(fleet[0].plan.size(), 4U);
+  EXPECT_EQ(fleet[0].plan.back(), (Cell{2, 0}));
+  EXPECT_EQ(std::count(fleet[0].plan.begin(), fleet[0].plan.end(), Cell{1, 0}), 0);
+}
+
+TEST(PrioritizedPlanner, PartialFailureRepairsOnlyDependentRoutes) {
+  const GridMap map = *GridMap::parse("....\n....\n....\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{2, 0}),
+              robot_heading_to(1, Cell{1, 0}, Cell{3, 0}),
+              robot_heading_to(2, Cell{0, 2}, Cell{2, 2})};
+  fleet[0].plan = {{1, 0}, {2, 0}};
+  fleet[2].plan = {{0, 2}, {1, 2}, {2, 2}};
+  const auto kept = fleet[2].plan;
+  const auto result = replan_robots(fleet, {1}, {map, {{3, 0}}, {}, 7});
+  EXPECT_EQ(result.unresolved, (std::vector<RobotId>{1}));
+  EXPECT_TRUE(fleet[1].plan.empty());
+  EXPECT_EQ(fleet[2].plan, kept);
+  ASSERT_EQ(fleet[0].plan.size(), 4U);
+  EXPECT_EQ(fleet[0].plan.back(), (Cell{2, 0}));
+  EXPECT_EQ(std::count(fleet[0].plan.begin(), fleet[0].plan.end(), Cell{1, 0}), 0);
+}
+
+TEST(PrioritizedPlanner, ParkingPropagatesThroughFutureGoals) {
+  const GridMap map = *GridMap::parse("....\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{1, 0}),
+              robot_heading_to(1, Cell{1, 0}, Cell{2, 0}),
+              robot_heading_to(2, Cell{2, 0}, Cell{3, 0})};
+  replan_all(fleet, map, {{3, 0}});
+  for (const Robot& robot : fleet) {
+    EXPECT_TRUE(robot.plan.empty());
+  }
+}
+
+TEST(PrioritizedPlanner, PartialRepairRejectsInheritedSwap) {
+  const GridMap map = *GridMap::parse("..\n..\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{1, 0}),
+              robot_heading_to(1, Cell{1, 0}, Cell{0, 0})};
+  fleet[0].plan = {{1, 0}};
+  fleet[1].plan = {{0, 0}};
+  replan_robots(fleet, {}, {map, {}, {}, 3});
+  EXPECT_EQ(fleet[0].plan.size(), 1U);
+  ASSERT_EQ(fleet[1].plan.size(), 3U);
+  EXPECT_EQ(fleet[1].plan.back(), (Cell{0, 0}));
+  EXPECT_EQ(fleet[1].plan.front(), (Cell{1, 1}));
 }
 
 }
