@@ -41,9 +41,28 @@ class WarehouseTests(unittest.TestCase):
             self.assertEqual(result["makespan"], 4)
             self.assertGreater(result["expansions"], 0)
 
+    def test_pinned_inputs_and_incomplete_initial_plan(self):
+        from warehouse_sources import checked
+        from warehouse_bench import repair_status
+
+        with self.assertRaises(ValueError):
+            checked(b"changed", "0" * 64)
+        self.assertEqual(repair_status("conflict"), "diagnostic")
+        self.assertEqual(repair_status("solved"), "recovery")
+        self.assertEqual(repair_status("timeout"), "unavailable")
+
+    def test_local_preserves_remote_routes(self):
+        case = Case(["........", "........"], [(0, 0), (7, 0)], [(2, 0), (6, 0)])
+        prior = [[(1, 0), (2, 0)], [(7, 0), (6, 0)]]
+        result, paths = run([str(ENGINE)], case.close((1, 0)), "local", prior, 15)
+        self.assertEqual(result["selected"], 1)
+        self.assertEqual(paths[1], prior[1])
+        self.assertEqual(result["status"], "solved")
+
     def test_timeout_and_crash_never_solve(self):
         for code, expected in (("import time; time.sleep(5)", "timeout"), ("exit(2)", "error")):
-            result, _ = run([sys.executable, "-c", code], CASE, "global", [], 1 if expected == "timeout" else 15)
+            limit = 1 if expected == "timeout" else 15
+            result, _ = run([sys.executable, "-c", code], CASE, "global", [], limit)
             self.assertEqual(result["status"], expected)
             self.assertIsNone(result["makespan"])
 

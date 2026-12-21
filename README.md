@@ -3,9 +3,11 @@
 **A failed robot can block an aisle, delay an entire fleet and create a wait cycle.**
 **FleetSim compares local repair with global replanning in a seeded C++20 engine, then makes every recorded tick and planning cost inspectable.**
 
-`C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `127 web/tool + 90 native tests`
+`C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `128 web/tool + 91 CTest cases`
 
 Across the [36 simulated runs](site/data/runs/index.json), the fleet completed **2,390 tasks over 14,400 ticks** with **180 injected failures, zero collisions and zero deadlocks**. In the separate five-seed benchmark below, local repair averaged 266 wait ticks per run versus 303.4 for global replanning.
+
+**Static routing under failures.** In [nine Moving AI warehouse prefixes](docs/warehouse.md) with 100 to 1,000 agents, FleetSim produced no valid joint plan. Upstream PIBT solved the 100-agent large-map prefix with and without the blocked cell in 378 ticks. At 1,000 agents both solvers timed out. A separate short-trip control gave local and global repair the same 63-tick makespan. These single-goal results measure a different task from the lifelong simulation above. [Raw observations](docs/results/warehouse.jsonl)
 
 ## In short
 
