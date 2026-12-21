@@ -132,5 +132,37 @@ TEST(PrioritizedPlanner, PartialRepairRejectsInheritedSwap) {
   EXPECT_EQ(fleet[1].plan.front(), (Cell{1, 1}));
 }
 
+TEST(PrioritizedPlanner, FailedDetourCannotSpendAnotherFullSearchBudget) {
+  const GridMap map = *GridMap::parse("....\n....\n");
+  Fleet fleet{robot_heading_to(0, Cell{0, 0}, Cell{2, 0}),
+              robot_heading_to(1, Cell{1, 0}, Cell{3, 1})};
+  const auto result = replan_robots(fleet, {0, 1}, {map, {{3, 1}}, {8, 4}, 0});
+  EXPECT_EQ(result.expansions, 5);
+  EXPECT_EQ(result.unresolved, (std::vector<RobotId>{0, 1}));
+  EXPECT_TRUE(fleet[0].plan.empty());
+  EXPECT_TRUE(fleet[1].plan.empty());
+}
+
+TEST(PrioritizedPlanner, TwoRobotExchangesRespectHeldEndpointsAndEdges) {
+  const GridMap map = *GridMap::parse("...\n...\n");
+  const auto cells = map.free_cells();
+  for (Cell a : cells) {
+    for (Cell b : cells) {
+      if (a == b) {
+        continue;
+      }
+      for (Cell goal : cells) {
+        Fleet fleet{robot_heading_to(0, a, b), robot_heading_to(1, b, goal)};
+        replan_robots(fleet, {1, 0}, {map, {}, {8, 8}, 0});
+        for (std::size_t t = 1; t <= 9; ++t) {
+          EXPECT_NE(position_at(fleet[0], t), position_at(fleet[1], t));
+          EXPECT_FALSE(position_at(fleet[0], t) == position_at(fleet[1], t - 1) &&
+                       position_at(fleet[1], t) == position_at(fleet[0], t - 1));
+        }
+      }
+    }
+  }
+}
+
 }
 }

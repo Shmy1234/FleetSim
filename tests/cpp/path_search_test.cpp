@@ -90,5 +90,24 @@ TEST(PathSearch, PathStartsAtTheRequestedTime) {
   EXPECT_EQ(result.path->size(), 4U);
 }
 
+TEST(PathSearch, WaitsAcrossLongReservationWithinExpansionBudget) {
+  Fixture fixture("....\n");
+  fixture.reservations.reserve_path(Cell{2, 0}, std::vector<Cell>(30, Cell{2, 0}), 0);
+  const SearchWorld world{fixture.map, fixture.blocked, fixture.reservations};
+  const auto result = find_path(world, {{0, 0}, {3, 0}, 0}, {32, 4});
+  ASSERT_TRUE(result.path);
+  ASSERT_EQ(result.path->size(), 32U);
+  EXPECT_EQ((*result.path)[29], (Cell{1, 0}));
+  EXPECT_EQ(result.path->back(), (Cell{3, 0}));
+}
+
+TEST(PathSearch, LeavesAndReentersGoalAfterFutureVisit) {
+  Fixture fixture("...\n");
+  fixture.reservations.reserve_path(Cell{2, 0}, {Cell{1, 0}, Cell{2, 0}}, 0);
+  const auto result = fixture.search(Cell{1, 0}, Cell{1, 0});
+  ASSERT_TRUE(result.path);
+  EXPECT_EQ(*result.path, (std::vector<Cell>{{0, 0}, {1, 0}}));
+}
+
 }
 }

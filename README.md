@@ -3,11 +3,11 @@
 **A failed robot can block an aisle, delay an entire fleet and create a wait cycle.**
 **FleetSim compares local repair with global replanning in a seeded C++20 engine, then makes every recorded tick and planning cost inspectable.**
 
-`C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `128 web/tool + 91 CTest cases`
+`C++20` / `CMake 3.20+` / `React + TypeScript` / `Node.js 22+` / `128 web/tool + 99 CTest cases`
 
-Across the [36 simulated runs](site/data/runs/index.json), the fleet completed **2,390 tasks over 14,400 ticks** with **180 injected failures, zero collisions and zero deadlocks**. In the separate five-seed benchmark below, local repair averaged 266 wait ticks per run versus 303.4 for global replanning.
+**Static warehouse routing.** FleetSim solved all three standard 100-agent prefixes before and after an aisle closure. Both repair policies finished the small prefixes in 198 and 200 ticks and the large prefix in 378. PIBT also solved the large map in 378 ticks. All returned FleetSim plans were conflict-free. The 250- and 500-agent plans were incomplete, and both solvers timed out at 1,000. [Matched results and limitations](docs/warehouse-repair.md) | [Original benchmark](docs/warehouse.md)
 
-**Static routing under failures.** In [nine Moving AI warehouse prefixes](docs/warehouse.md) with 100 to 1,000 agents, FleetSim produced no valid joint plan. Upstream PIBT solved the 100-agent large-map prefix with and without the blocked cell in 378 ticks. At 1,000 agents both solvers timed out. A separate short-trip control gave local and global repair the same 63-tick makespan. These single-goal results measure a different task from the lifelong simulation above. [Raw observations](docs/results/warehouse.jsonl)
+**Lifelong simulation.** The [published replays](site/data/runs/index.json) recorded 2,390 deliveries. The revised planner completed **3,074 deliveries over 14,400 ticks** on the same grid with 180 failures, zero collisions and zero detected deadlocks. In the separate five-seed test, both policies waited more and local repair lost two deliveries. [Regression results](docs/warehouse-repair.md#lifelong-simulation)
 
 ## In short
 
@@ -54,7 +54,7 @@ npm run dev
 
 ## Headline Performance & Verification Metrics
 
-Native C++ results from `node tools/report.mjs web/public/data/bench.json` after `node tools/demo.mjs --no-serve` on 2026-12-11: MSVC 14.44 Release build with Ninja on an AMD Ryzen 7 5825U under Windows 11. Scenario: 8 robots, 400 ticks, 10 scheduled failures, seeds 1 to 5 for both planners. Values are mean +/- sample standard deviation.
+Historical results before the [planner revision](docs/warehouse-repair.md) from `node tools/report.mjs web/public/data/bench.json` after `node tools/demo.mjs --no-serve` on 2026-12-11: MSVC 14.44 Release build with Ninja on an AMD Ryzen 7 5825U under Windows 11. Scenario: 8 robots, 400 ticks, 10 scheduled failures, seeds 1 to 5 for both planners. Values are mean +/- sample standard deviation.
 
 | Metric             | Provenance | Local repair        | Global replanning  |
 | ------------------ | ---------- | ------------------- | ------------------ |

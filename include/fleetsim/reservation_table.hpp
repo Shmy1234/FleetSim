@@ -15,6 +15,7 @@ class ReservationTable {
   void reserve_parked(const Cell& cell, Tick from_time);
 
   bool is_vertex_taken(const Cell& cell, Tick time) const;
+  Tick free_until(const Cell& cell, Tick from, Tick horizon) const;
   bool is_swap_taken(const Cell& from, const Cell& to, Tick time) const;
   bool is_parked(const Cell& cell) const;
   bool is_free_from(const Cell& cell, Tick time) const;

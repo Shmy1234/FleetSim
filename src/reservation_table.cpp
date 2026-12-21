@@ -44,6 +44,18 @@ bool ReservationTable::is_vertex_taken(const Cell& cell, Tick time) const {
   return parked != parked_.end() && parked->second <= time;
 }
 
+Tick ReservationTable::free_until(const Cell& cell, Tick from, Tick horizon) const {
+  const auto parked = parked_.find(cell);
+  if (parked != parked_.end()) {
+    horizon = std::min(horizon, parked->second - 1);
+  }
+  const auto next = vertices_.lower_bound({cell.x, cell.y, from});
+  if (next != vertices_.end() && (*next)[0] == cell.x && (*next)[1] == cell.y) {
+    horizon = std::min(horizon, (*next)[2] - 1);
+  }
+  return horizon;
+}
+
 bool ReservationTable::is_swap_taken(const Cell& from, const Cell& to, Tick time) const {
   return edges_.contains({to.x, to.y, from.x, from.y, time});
 }
