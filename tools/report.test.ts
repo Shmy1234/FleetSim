@@ -94,11 +94,14 @@ describe("benchmarkReport", () => {
 });
 
 describe("report file reader", () => {
-  it("gives clear guidance when the benchmark file is missing or corrupt", () => {
+  it("gives clear guidance when the benchmark file is missing", () => {
     const dir = mkdtempSync(join(tmpdir(), "fleetsim-report-"));
     const missing = join(dir, "missing.json");
     expect(() => readBenchFile(missing)).toThrow(/Benchmark file not found/);
+  });
 
+  it("reports invalid JSON in a corrupt benchmark file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fleetsim-report-"));
     const corrupt = join(dir, "corrupt.json");
     writeFileSync(corrupt, "{broken");
     expect(() => readBenchFile(corrupt)).toThrow(/not valid JSON/);

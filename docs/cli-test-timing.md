@@ -78,5 +78,26 @@ Other files can still run in parallel. Workers and file isolation use defaults.
 | 26.13.1 | E/1 | 4810 | 2372 | 2162 | 1789 | 54.43 | 129/129 |
 | 26.13.1 | E/2 | 1449 | 1642 | 1599 | 3618 | 40.56 | 129/129 |
 
-Load varied between runs. The slowest case had just 190 ms of headroom.
-These samples cannot rank the Node versions or rule out future timeouts.
+The grouped fast gate passed. The clean full gate passed the tests but failed
+the guard because moving tests reduced the case counts in both original files.
+The final layout names each demo flag outcome separately and gives missing
+and corrupt inputs separate file-reader cases. The CLI cases are unchanged.
+
+## Final layout
+
+| Runtime | Install/run | Report usage | Report valid | Demo help | Demo invalid | Suite (s) | Passed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24.0.0 | F/1 | 3092 | 1111 | 1454 | 1080 | 29.25 | 132/132 |
+| 24.0.0 | F/2 | 579 | 2331 | 2033 | 3166 | 26.26 | 132/132 |
+| 26.13.1 | G/1 | 4192 | 3698 | 2870 | 2189 | 55.65 | 132/132 |
+| 26.13.1 | G/2 | 3445 | 3381 | 10542 | 3316 | 78.24 | 131/132 |
+
+Demo help timed out in G/2. Vitest reported about 23.62 seconds of startup
+per worker in that run. Six additional standalone demo help launches with
+pipes took 3,561, 4,800, 3,396, 2,301, 3,026 and 2,512 ms. Six interleaved
+launches with file output took 4,745, 4,515, 2,837, 4,121, 3,366 and 3,068 ms.
+All returned the expected help, empty stderr and status zero. The comparison
+gave no clear reason to replace the original pipes.
+
+Grouping removes overlap between the CLI cases. The single-process demo
+timeout remains unresolved under load. These runs cannot rank Node versions.

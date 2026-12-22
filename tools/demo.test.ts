@@ -26,9 +26,15 @@ function validBenchJson(seeds = 5) {
 }
 
 describe("parseDemoArgs", () => {
-  it("parses default, --no-serve, and --help flags", () => {
+  it("serves the demo by default", () => {
     expect(parseDemoArgs([])).toEqual({ help: false, serve: true });
+  });
+
+  it("disables serving with --no-serve", () => {
     expect(parseDemoArgs(["--no-serve"])).toEqual({ help: false, serve: false });
+  });
+
+  it("requests usage guidance with --help", () => {
     expect(parseDemoArgs(["--help"])).toEqual({ help: true, serve: true });
   });
 
