@@ -1,0 +1,82 @@
+# Windows CLI test timing
+
+On 21 December 2026, the unchanged fast check at `6e861dd` passed 127 of 128
+Vitest tests and all 99 CTest cases. The report test took 7,075 ms against a
+5,000 ms deadline. It ran two synchronous Node processes in sequence, so the
+second launch had only the time left after the first.
+
+## What the independent measurements show
+
+The original report case took 6,047, 4,441, 3,117 and 5,704 ms on Node 24
+and 5,392, 4,618, 4,159 and 4,304 ms on Node 26 in full suites. Three of
+eight timed out. With only the tool tests running it took 981 and 1,067 ms
+respectively. In six full suites with separate cases, usage took 1,645 to
+3,987 ms and valid output took 371 to 1,982 ms. All six passed.
+
+Five standalone probes per runtime gave these elapsed ranges in milliseconds.
+
+| Operation | Node 24 | Node 26 |
+| --- | ---: | ---: |
+| Empty Node process | 220-748 | 289-752 |
+| Report usage | 393-1,080 | 218-917 |
+| Valid report | 361-926 | 526-1,572 |
+| Demo help | 434-737 | 494-739 |
+| Demo invalid flag | 417-867 | 317-1,288 |
+| DOM probe | 2,264-2,891 | 1,429-2,182 |
+| In-process report formatting | 0.251-49.474 | 0.316-18.047 |
+
+The overlap with empty launches and the difference under suite load are
+consistent with startup contention. The probes cannot isolate a particular
+OS or DOM cost. The baseline suite reported approximately 15.85 seconds
+per worker for spawn and environment combined. This includes work outside
+the test deadline.
+
+The two report outcomes now have independent tests, as demo help and invalid
+flags already did. Both still launch the real script and check its exit status
+and exact output or usage guidance. A single slow launch can still time out.
+No production code changed and these measurements establish no CLI speedup.
+
+## Reproduction
+
+Use VS 2022 Build Tools with `VsDevCmd.bat -arch=x64 -host_arch=x64`, then
+Git Bash with `--noprofile --norc`. Put `/usr/bin` first on PATH and export
+`CTEST_PARALLEL_LEVEL=3` for native tests. Check `node -p process.execPath`
+and `node -v`. Use the selected executable for npm's `npm-cli.js ci` and
+`node_modules/vitest/vitest.mjs run --reporter=verbose`. Run the complete
+suite twice per install with default workers, isolation and timeouts.
+
+## Initial split with report and demo in separate files
+
+Times are milliseconds for each real CLI case and seconds for the suite.
+A PATH lookup selected Node 26 for the first planned Node 24 batch.
+Both Node 26 installs are included here under their actual runtime.
+The Node 24 batch uses an explicit executable path.
+
+| Runtime | Install/run | Report usage | Report valid | Demo help | Demo invalid | Suite (s) | Passed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 26.13.1 | A/1 | 4249 | 2445 | 4031 | 2327 | 47.88 | 129/129 |
+| 26.13.1 | A/2 | 3315 | 2507 | 3800 | 2378 | 45.59 | 129/129 |
+| 26.13.1 | B/1 | 3120 | 1148 | 1557 | 2662 | 36.56 | 129/129 |
+| 26.13.1 | B/2 | 2191 | 3130 | 2066 | 1927 | 45.05 | 129/129 |
+| 24.0.0 | C/1 | 2434 | 758 | 1110 | 692 | 22.85 | 129/129 |
+| 24.0.0 | C/2 | 2657 | 1056 | 2802 | 712 | 21.87 | 129/129 |
+
+The subsequent Node 26 fast gate failed 1 of 129 tests. Report usage alone
+took 5,233 ms in a 54.62 s suite. All 99 native tests passed. Splitting
+the report case still allowed report and demo processes to launch together.
+
+## Grouped CLI tests
+
+The four subprocess cases now run in one file in Vitest's default sequential
+order. Each test starts a fresh process under the original five-second deadline.
+Other files can still run in parallel. Workers and file isolation use defaults.
+
+| Runtime | Install/run | Report usage | Report valid | Demo help | Demo invalid | Suite (s) | Passed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24.0.0 | D/1 | 2663 | 504 | 245 | 286 | 20.94 | 129/129 |
+| 24.0.0 | D/2 | 572 | 2232 | 526 | 205 | 19.83 | 129/129 |
+| 26.13.1 | E/1 | 4810 | 2372 | 2162 | 1789 | 54.43 | 129/129 |
+| 26.13.1 | E/2 | 1449 | 1642 | 1599 | 3618 | 40.56 | 129/129 |
+
+Load varied between runs. The slowest case had just 190 ms of headroom.
+These samples cannot rank the Node versions or rule out future timeouts.

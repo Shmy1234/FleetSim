@@ -2,6 +2,9 @@
 
 ## 21 December 2026
 
+- Issue #23 splits missing arguments and valid report generation into independent CLI tests. The unchanged fast check timed out at 7,075 ms in the combined case. The five-second deadline, real child processes, fixtures and assertions are unchanged.
+- [Windows CLI measurements](docs/cli-test-timing.md) include a 5,233 ms timeout after the initial split. Grouping the four real CLI cases in one file prevents overlapping report and demo launches. All 129 tests passed twice each on Node 24.0.0 and 26.13.1 after clean installs. The slowest case took 4,810 ms.
+
 - Issue #21 on `fix/21-jsdom-audit` updates the visualizer test environment from jsdom 25.0.1 and parse5 7.3.0 to jsdom 28.1.0 and parse5 8.1.1. Production dependencies are unchanged.
 - After `npm ci`, `npm audit --include=dev` fell from two high findings to zero. `npm audit --omit=dev` stayed at zero. `npm run build` passed on Node 26.13.1.
 - Vitest 5.1.2 passed all 128 tests on Node 22.12.0 and 24.0.0 with three workers. The schedule test matches the full accessible name returned by jsdom 28, which joins the tick range and hidden text without a space.
