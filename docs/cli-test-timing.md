@@ -83,7 +83,7 @@ the guard because moving tests reduced the case counts in both original files.
 The final layout names each demo flag outcome separately and gives missing
 and corrupt inputs separate file-reader cases. The CLI cases are unchanged.
 
-## Final layout
+## Grouped cases before environment isolation
 
 | Runtime | Install/run | Report usage | Report valid | Demo help | Demo invalid | Suite (s) | Passed |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -101,3 +101,33 @@ gave no clear reason to replace the original pipes.
 
 Grouping removes overlap between the CLI cases. The single-process demo
 timeout remains unresolved under load. These runs cannot rank Node versions.
+
+## Running the CLI after the other projects
+
+At `a641e28`, the clean full gate timed out on report usage at 6,833 ms
+(131/132). The next unchanged fast gate passed 132/132 in 29.29 s and
+99/99 native tests. A passing run alone did not establish reliability.
+
+Vitest now runs the TypeScript logic tests in Node. The TSX tests and
+keyboard tests keep jsdom and the canvas setup. The CLI project uses Node
+and starts after both other projects finish, so its four launches no longer
+compete with their setup or execution. File isolation, worker count, default
+exclusions and the five-second deadline remain at Vitest defaults.
+
+Each pair below used a fresh npm ci and the explicit node.exe for that
+runtime. Times are milliseconds per case and seconds for the full suite.
+
+| Runtime | Install/run | Report usage | Report valid | Demo help | Demo invalid | Suite (s) | Passed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24.0.0 | H/1 | 286 | 398 | 222 | 441 | 13.83 | 132/132 |
+| 24.0.0 | H/2 | 178 | 253 | 165 | 171 | 9.78 | 132/132 |
+| 26.13.1 | I/1 | 1026 | 1012 | 1236 | 1111 | 33.51 | 132/132 |
+| 26.13.1 | I/2 | 1592 | 1608 | 1787 | 1227 | 45.32 | 132/132 |
+
+Each verbose log matched all 132 unique file and test names at `a641e28`
+exactly once across 19 files. Node ran 86 cases, jsdom ran 42 and the CLI
+ran four last. Compared with `6e861dd`, separating three flag outcomes,
+two file errors and two report outcomes accounts for the rise from 128 to
+132. The affected files retain all 52 assertion lines and four real process
+calls. These runs measure scheduling under varying host load. They cannot
+rule out a slow launch under external load or establish a production speedup.
