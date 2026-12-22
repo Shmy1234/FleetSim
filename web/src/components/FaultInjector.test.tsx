@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseTrace } from "../data";
 import { traceFixture } from "../fixtures";
@@ -46,6 +46,19 @@ describe("requestRun", () => {
 });
 
 describe("FaultInjector", () => {
+  it("discards an engine response after leaving its recording", async () => {
+    const onTrace = vi.fn();
+    const view = render(
+      <FaultInjector trace={trace} post={reply(200, traceFixture)} onTrace={onTrace} />,
+    );
+    fill(openCell[0], openCell[1]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Run engine with blocked aisle" }));
+      view.unmount();
+    });
+    expect(onTrace).not.toHaveBeenCalled();
+  });
+
   it("runs the engine with the chosen blocked aisle and hands back the trace", async () => {
     const post = reply(200, traceFixture);
     const onTrace = vi.fn();

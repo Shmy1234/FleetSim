@@ -86,6 +86,7 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
   }, [active?.id, selected, syncedPlayback]);
 
   const handleSelectRun = (id: string) => {
+    setEngineRun(null);
     setSelected(id);
     setPlayerInit({ tick: 0, speed: syncedPlayback.speed });
     setSyncedPlayback((current) => ({ ...current, tick: 0 }));
@@ -118,7 +119,9 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
           {library.status === "ready" && <a href="#comparison">Comparison</a>}
           <a href="#methodology">Methodology</a>
         </nav>
-        <span className="header-version eyebrow">Base version</span>
+        <span className="header-version eyebrow">
+          {engineRun ? "New simulation" : "Recorded replay"}
+        </span>
       </header>
       <main>
         <section className="intro" aria-labelledby="intro-title">

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { benchFixture, manifestFixture, traceFixture } from "./fixtures";
 
@@ -60,6 +60,22 @@ function standardFetcher(
 }
 
 describe("App", () => {
+  it("leaves the injected replay when another recorded planner is selected", async () => {
+    vi.stubGlobal("fetch", async () => json(multiTraceFixture));
+    try {
+      render(<App fetcher={standardFetcher(multiTraceFixture, twoRunManifest)} />);
+      const y = await screen.findByLabelText("Aisle Y");
+      fireEvent.change(y, { target: { value: "1" } });
+      fireEvent.click(screen.getByRole("button", { name: "Run engine with blocked aisle" }));
+      await screen.findByText("Back to recorded run");
+      fireEvent.change(screen.getByLabelText("Compare a run"), { target: { value: "global-7" } });
+      await screen.findByRole("button", { name: "Play" });
+      expect(screen.queryByText("Back to recorded run")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows the loading state first", () => {
     render(<App fetcher={() => new Promise(() => undefined)} />);
     expect(screen.getByRole("status")).toBeTruthy();

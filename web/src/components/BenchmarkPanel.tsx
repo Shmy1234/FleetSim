@@ -57,8 +57,9 @@ export function BenchmarkPanel({
         <span className="chip">{bench.seeds} paired seeds</span>
       </div>
       <p className="caption">
-        {bench.robots} robots · {bench.ticks} ticks · {bench.failures} seeded failures per run. Mean
-        ± sample standard deviation; difference is local minus global on the same seed.
+        Recorded benchmark without injected closures. {bench.robots} robots · {bench.ticks} ticks ·{" "}
+        {bench.failures} seeded failures per run. Mean ± sample standard deviation; difference is
+        local minus global on the same seed.
       </p>
       <div
         className="table-scroll"

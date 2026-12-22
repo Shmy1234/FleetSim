@@ -20,8 +20,13 @@ def check(base, path, status=200, body=None, **headers):
         return response.read()
 
 
-def exercise(base):
-    subprocess.run(["node", "tools/replay-smoke.mjs", base], check=True, timeout=30)
+def exercise(base, engine):
+    oracle = engine.parent / "independent trace.json"
+    subprocess.run([str(engine), "--planner", "global", "--robots", "8", "--ticks", "400",
+                    "--failures", "10", "--seed", "1", "--block", "0,7,40,100",
+                    "--trace", str(oracle)], check=True, timeout=60)
+    subprocess.run(["node", "tools/replay-smoke.mjs", base, str(engine), str(oracle)],
+                   check=True, timeout=30)
     html = check(base, "/").decode()
     for asset in html.split('"'):
         if asset.startswith("./assets/"):
@@ -69,12 +74,14 @@ with tempfile.TemporaryDirectory(prefix="FleetSim smoke ") as folder:
     engine, = Path(folder).glob("fleetsim_cli*")
     engine.chmod(0o755)
     with subprocess.Popen(["node", str(Path(folder, "start.mjs"))],
-                          stdout=subprocess.PIPE, text=True) as server:
+                          cwd=folder, stdout=subprocess.PIPE, text=True) as server:
         try:
             base = server.stdout.readline().strip()
-            exercise(base)
+            exercise(base, engine)
             engine.rename(engine.with_suffix(".disabled"))
             check(base, "/api/run", 503, b'{"planner":"local","seed":4,"blocks":[]}')
             check(base, "/")
+            engine.with_suffix(".disabled").rename(engine)
+            check(base, "/api/run", 200, b'{"planner":"local","seed":4,"blocks":[]}')
         finally:
             server.terminate()
