@@ -58,6 +58,7 @@ def exercise(base, engine):
             assert len(set(cells)) == len(cells) == 8
             moves = set(zip(previous, cells))
             assert not any(a != b and (b, a) in moves for a, b in moves)
+            assert ([0, 7] in frame["blocked"]) == (41 <= frame["t"] <= 140)
             if 40 <= frame["t"] < 140:
                 assert (0, 7) not in cells
             assert not set(cells).intersection(map(tuple, frame["blocked"]))
@@ -73,7 +74,9 @@ with tempfile.TemporaryDirectory(prefix="FleetSim smoke ") as folder:
         archive.extractall(folder)
     engine, = Path(folder).glob("fleetsim_cli*")
     engine.chmod(0o755)
-    with subprocess.Popen(["node", str(Path(folder, "start.mjs"))],
+    launch = """import { server } from './start.mjs';
+                process.stdin.resume().on('end', () => server.close());"""
+    with subprocess.Popen(["node", "--input-type=module", "-e", launch], stdin=subprocess.PIPE,
                           cwd=folder, stdout=subprocess.PIPE, text=True) as server:
         try:
             base = server.stdout.readline().strip()
@@ -84,4 +87,6 @@ with tempfile.TemporaryDirectory(prefix="FleetSim smoke ") as folder:
             engine.with_suffix(".disabled").rename(engine)
             check(base, "/api/run", 200, b'{"planner":"local","seed":4,"blocks":[]}')
         finally:
-            server.terminate()
+            server.stdin.close()
+            if server.wait() != 0:
+                raise RuntimeError("Packaged server failed during shutdown")

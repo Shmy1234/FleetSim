@@ -1,5 +1,11 @@
 # FleetSim progress
 
+## Issue #27, replay selection and package checks
+
+- Untouched fast passed at 782ebe0 with 134 Vitest and 99 CTest cases. Two new tests failed before the fix. After Back, the held step-44 success replaced the recording and the held 503 posted a stale alert. Back now resets the injector session. Changing recordings also replaces the form.
+- [Package verification](docs/replay-check.md) covers the Windows ZIP, headless Chromium, native trace parity, controlled response delay and forced cleanup. ZIP SHA-256 `0be1bbca6f090121e05aa1be3bab75dba0ada5b322686274d9784c1979ee3694` matched its sidecar.
+- The banner spans the grid. The inspector distinguishes the scheduled steps from the cell state in the pre-step frame. The native planner, historical recordings, benchmark evidence and media are unchanged.
+
 ## Issue #25, Windows replay
 
 - From synchronized main e98231f, unchanged fast passed at 20261222T025851Z. Two new tests failed before their fixes. Selecting another recording kept the injected trace, and an outstanding request could repopulate it after unmount. Both paths now leave the selected recording visible.

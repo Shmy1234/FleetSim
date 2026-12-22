@@ -8,7 +8,21 @@ const [, , url, engine, oracle] = process.argv;
 const html = await (await fetch(url)).text();
 const { window } = new JSDOM(html, { url, runScripts: "outside-only", pretendToBeVisual: true });
 const { document } = window;
-window.fetch = (path, options) => fetch(new URL(path, url), options);
+let response;
+window.fetch = (path, options) => {
+  const request = fetch(new URL(path, url), options);
+  if (options?.method === "POST") response = request.then((result) => result.clone());
+  return request;
+};
+async function submit(button, status) {
+  response = undefined;
+  button.click();
+  assert(response, "Expected an engine request");
+  const result = await response;
+  const body = await result.json();
+  assert.equal(result.status, status, body.error);
+  return body;
+}
 window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {} });
 const button = (name) => getByRole(document.body, "button", { name });
 const tick = (n) => findByRole(document.body, "img", { name: new RegExp("Tick " + n + "\\b") });
@@ -56,22 +70,26 @@ try {
   const disabled = engine + ".disabled";
   renameSync(engine, disabled);
   try {
-    run.click();
+    await submit(run, 503);
     await findByText(document.body, /Engine unavailable/);
     key("ArrowRight");
     await tick(1);
   } finally {
     renameSync(disabled, engine);
   }
-  run.click();
+  const actual = await submit(run, 200);
   await findByText(document.body, "Back to recorded run");
   await findByText(document.body, "New simulation");
+  assert.match((await tick(0)).getAttribute("aria-label"), /Injected simulation/);
+  button("Plan").click();
+  await findByRole(document.body, "img", { name: /^Tick 0:.*Injected simulation/ });
   const expected = JSON.parse(readFileSync(oracle, "utf8"));
+  assert.deepEqual(actual, expected);
   const { frames } = expected;
   const blocked = frames.filter((frame) => frame.blocked.length);
   const replans = blocked.reduce((sum, f) => sum + f.replanned - frames[f.t - 1].replanned, 0);
   const audit = getByRole(document.body, "region", { name: "Replay audit" }).textContent;
-  assert(audit.includes(`${frames.length} recorded ticks`));
+  assert(audit.includes(`${frames.length} injected frames`));
   assert(audit.includes(`${blocked.length} ticks, with ${replans} robot replans`));
   assert(audit.includes("No vertex, swap, wall, blocked-aisle or jump violations"));
   const event = expected.failures.find((f) => f.kind === "blocked_aisle" && f.start === 40);
@@ -82,7 +100,22 @@ try {
   );
   jump.click();
   await tick(40);
+  await findByText(document.body, /Cell open in frame 40/);
   assert.equal(jump.getAttribute("aria-current"), "step");
+  key("ArrowRight");
+  await tick(41);
+  await findByText(document.body, /Cell blocked in frame 41/);
+  const slider = getByRole(document.body, "slider", { name: "Simulation tick" });
+  fireEvent.change(slider, { target: { value: "139" } });
+  await tick(139);
+  assert.equal(jump.getAttribute("aria-current"), "step");
+  key("ArrowRight");
+  await tick(140);
+  assert.equal(jump.getAttribute("aria-current"), null);
+  await findByText(document.body, /Cell blocked in frame 140/);
+  key("ArrowRight");
+  await tick(141);
+  await findByText(document.body, /Cell open in frame 141/);
   key("End");
   await tick(400);
   const last = frames.at(-1);
@@ -100,6 +133,7 @@ try {
   button("Back to recorded run").click();
   await tick(0);
   await findByText(document.body, "Recorded replay");
+  assert.match((await tick(0)).getAttribute("aria-label"), /Recorded simulation/);
   console.log("Bundled keyboard, shelf rejection, engine recovery and native replay passed");
 } finally {
   window.close();

@@ -11,8 +11,8 @@ runs the packaged engine with one extra closure. Each submission starts from the
 scenario. Back to recorded run or choosing another recording leaves the simulation.
 The URL refers to the recording. The comparison always uses the build-time benchmark.
 
-The injected closure covers ticks 40 through 139. Jump to it in Failure schedule and check
-Replay audit for the whole trace, including seeded closures. The initial frame at tick zero
-counts toward the 401 frames. After restoring the engine, retry the same form.
+In Failure schedule choose the row for (0,7) starting at 40. Seed 1 also schedules a closure at that cell starting at 68. Active refers to simulation steps 40 through 139 for the added closure. Each map frame shows the state before its step. Frame 40 is open. Step forward to frame 41 to see the blockage. At 140 the schedule says Ended and the map still shows the last blocked frame. Frame 141 is open again.
+
+Replay audit counts all 401 frames including the initial state and all seeded closures. Back resets the form and discards any pending result or error. The engine may still be finishing the previous request. After restoring a missing engine, submit again in the same tab.
 
 Simulation results are illustrative. Benchmark time was measured on the build machine. FleetSim is Apache-2.0 licensed. See LICENSE and notices for bundled React, React DOM and Scheduler terms.

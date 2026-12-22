@@ -1,7 +1,7 @@
 import type { RecordedBlockage } from "../recordedBlockage";
 
 function aisleState(blockage: RecordedBlockage, tick: number) {
-  if (tick < blockage.before || tick > blockage.cleared) return "Recorded blockage";
+  if (tick < blockage.before || tick > blockage.cleared) return "Blockage excerpt";
   if (tick < blockage.blocked) return "Aisle open";
   if (tick < blockage.cleared) return "Aisle blocked";
   return "Aisle reopened";

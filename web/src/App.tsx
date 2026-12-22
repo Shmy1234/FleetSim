@@ -61,6 +61,7 @@ function Methods() {
 export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearch?: string }) {
   const initial = useRef(parseUrlState(initialSearch ?? window.location.search)).current;
   const [attempt, setAttempt] = useState(0);
+  const [session, setSession] = useState(0);
   const [engineRun, setEngineRun] = useState<{ trace: Trace; label: string } | null>(null);
   const targetRef = useRef<HTMLElement>(null);
   const retry = () => {
@@ -151,11 +152,19 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
                   <>
                     <div className="panel engine-run-banner" role="status">
                       <span>{engineRun.label} · simulated</span>
-                      <button type="button" className="button" onClick={() => setEngineRun(null)}>
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => {
+                          setSession((value) => value + 1);
+                          setEngineRun(null);
+                        }}
+                      >
                         Back to recorded run
                       </button>
                     </div>
                     <Replay
+                      injected
                       key={engineRun.label}
                       trace={engineRun.trace}
                       initialTick={0}
@@ -175,6 +184,7 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
                 )}
                 {trace.status === "ready" && (
                   <FaultInjector
+                    key={JSON.stringify([active?.id, session])}
                     trace={trace.value}
                     onTrace={(value, label) => setEngineRun({ trace: value, label })}
                   />

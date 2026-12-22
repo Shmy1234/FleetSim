@@ -1,3 +1,4 @@
+import { useReplaySource } from "./ReplaySource";
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { Cell, Frame, RobotState, Trace } from "../data";
 import { getModeColors, palette, type Palette } from "../palette";
@@ -182,6 +183,7 @@ function renderGrid(canvas: HTMLCanvasElement, { trace, frame, selected }: GridP
 }
 
 export function GridCanvas({ trace, frame, selected, onSelect }: GridProps) {
+  const source = useReplaySource();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -201,7 +203,7 @@ export function GridCanvas({ trace, frame, selected, onSelect }: GridProps) {
       ref={canvasRef}
       className="grid-canvas"
       role="img"
-      aria-label={`${describeFrame(frame)} Recorded simulation.${selected === null ? "" : ` Robot ${selected} selected.`}`}
+      aria-label={`${describeFrame(frame)} ${source}.${selected === null ? "" : ` Robot ${selected} selected.`}`}
       style={{ aspectRatio: `${trace.width} / ${trace.height}` }}
       onClick={selectCell}
     />

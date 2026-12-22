@@ -4,7 +4,7 @@ What happens when a robot parks in another robot's path? FleetSim compares targe
 
 ## Run locally
 
-Extract the entire platform ZIP, run `node start.mjs` with Node 22+ and open the printed loopback URL. Choose **Plan**, then try **Run engine with blocked aisle** at (0,7) for 100 ticks starting at 40. Compare the failure schedule and replay audit, then choose **Back to recorded run**. [Keyboard controls and recovery](docs/distribution.md)
+Extract the entire platform ZIP, run `node start.mjs` with Node 22+ and open the printed loopback URL. Choose **Plan**, then try **Run engine with blocked aisle** at (0,7) for 100 ticks starting at 40. Steps 40 through 139 appear as blocked map frames 41 through 140. Compare the failure schedule and replay audit, then choose **Back to recorded run**. [Keyboard controls and recovery](docs/distribution.md)
 
 From source, use Node 22+, Python 3.11+, CMake 3.20+ and a C++20 developer shell. Run `npm ci` then `node tools/demo.mjs` for the dashboard or `python tools/release.py` for a tested local ZIP. [Contributor commands](docs/contributing.md) | [Windows package checks](docs/replay-check.md)
 

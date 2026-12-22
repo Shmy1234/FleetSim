@@ -1275,6 +1275,13 @@ main {
   font: inherit;
 }
 
+.engine-run-banner,
+.fault-injector {
+  grid-column: 1 / -1;
+  padding: var(--space-4);
+  min-width: 0;
+}
+
 .engine-run-banner {
   display: flex;
   flex-wrap: wrap;
