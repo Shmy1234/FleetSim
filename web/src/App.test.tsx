@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { benchFixture, manifestFixture, traceFixture } from "./fixtures";
 
@@ -60,6 +60,60 @@ function standardFetcher(
 }
 
 describe("App", () => {
+  it.each([200, 503])("ignores a late %i after returning to the recording", async (status) => {
+    const trace = {
+      ...traceFixture,
+      height: 8,
+      frames: Array.from({ length: 401 }, (_, t) => ({ ...traceFixture.frames[0], t })),
+    };
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    const post = vi.fn().mockResolvedValueOnce(json(trace)).mockReturnValueOnce(pending);
+    vi.stubGlobal("fetch", post);
+    try {
+      render(<App fetcher={standardFetcher(trace)} />);
+      const run = await screen.findByText("Run engine with blocked aisle");
+      fireEvent.click(run);
+      const back = await screen.findByText("Back to recorded run");
+      fireEvent.change(screen.getByLabelText("Start tick"), { target: { value: "44" } });
+      fireEvent.click(run);
+      expect(JSON.parse(post.mock.calls[1]![1].body).blocks[0].start).toBe(44);
+      fireEvent.click(back);
+      await act(async () => {
+        release(
+          status === 200 ? json(trace) : new Response('{"error":"late failure"}', { status }),
+        );
+        await pending;
+      });
+      expect(screen.queryByText("Back to recorded run")).toBeNull();
+      expect(screen.queryByText("late failure")).toBeNull();
+      expect(screen.getByText("Recorded replay")).toBeTruthy();
+      post.mockResolvedValueOnce(json(trace));
+      fireEvent.click(screen.getByText("Run engine with blocked aisle"));
+      await screen.findByText("Back to recorded run");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("leaves the injected replay when another recorded planner is selected", async () => {
+    vi.stubGlobal("fetch", async () => json(multiTraceFixture));
+    try {
+      render(<App fetcher={standardFetcher(multiTraceFixture, twoRunManifest)} />);
+      const y = await screen.findByLabelText("Aisle Y");
+      fireEvent.change(y, { target: { value: "1" } });
+      fireEvent.click(screen.getByRole("button", { name: "Run engine with blocked aisle" }));
+      await screen.findByText("Back to recorded run");
+      fireEvent.change(screen.getByLabelText("Compare a run"), { target: { value: "global-7" } });
+      await screen.findByRole("button", { name: "Play" });
+      expect(screen.queryByText("Back to recorded run")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows the loading state first", () => {
     render(<App fetcher={() => new Promise(() => undefined)} />);
     expect(screen.getByRole("status")).toBeTruthy();

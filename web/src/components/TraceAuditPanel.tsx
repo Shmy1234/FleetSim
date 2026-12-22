@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { InjectedReplay } from "./ReplaySource";
 import type { AuditReport, Violation } from "../traceAudit";
 
 const DESCRIPTIONS: Record<Violation["kind"], string> = {
@@ -17,6 +19,7 @@ function describeViolation(violation: Violation): string {
 }
 
 export function TraceAuditPanel({ report }: { report: AuditReport }) {
+  const injected = useContext(InjectedReplay);
   const count = report.violations.length;
   return (
     <section className="inspector-section" aria-labelledby="audit-title">
@@ -25,7 +28,8 @@ export function TraceAuditPanel({ report }: { report: AuditReport }) {
         <span className="eyebrow">Simulated grid trace</span>
       </div>
       <p className="caption">
-        Checked in the browser over {report.ticksChecked} recorded ticks. Aisles were blocked on{" "}
+        Checked in the browser over {report.ticksChecked}{" "}
+        {injected ? "injected frames" : "recorded ticks"}. Aisles were blocked on{" "}
         {report.blockedTicks} ticks, with {report.replansWhileBlocked} robot replans during them.
       </p>
       {report.clean ? (

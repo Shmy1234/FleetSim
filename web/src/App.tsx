@@ -61,6 +61,7 @@ function Methods() {
 export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearch?: string }) {
   const initial = useRef(parseUrlState(initialSearch ?? window.location.search)).current;
   const [attempt, setAttempt] = useState(0);
+  const [session, setSession] = useState(0);
   const [engineRun, setEngineRun] = useState<{ trace: Trace; label: string } | null>(null);
   const targetRef = useRef<HTMLElement>(null);
   const retry = () => {
@@ -86,6 +87,7 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
   }, [active?.id, selected, syncedPlayback]);
 
   const handleSelectRun = (id: string) => {
+    setEngineRun(null);
     setSelected(id);
     setPlayerInit({ tick: 0, speed: syncedPlayback.speed });
     setSyncedPlayback((current) => ({ ...current, tick: 0 }));
@@ -118,7 +120,9 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
           {library.status === "ready" && <a href="#comparison">Comparison</a>}
           <a href="#methodology">Methodology</a>
         </nav>
-        <span className="header-version eyebrow">Base version</span>
+        <span className="header-version eyebrow">
+          {engineRun ? "New simulation" : "Recorded replay"}
+        </span>
       </header>
       <main>
         <section className="intro" aria-labelledby="intro-title">
@@ -148,11 +152,19 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
                   <>
                     <div className="panel engine-run-banner" role="status">
                       <span>{engineRun.label} · simulated</span>
-                      <button type="button" className="button" onClick={() => setEngineRun(null)}>
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => {
+                          setSession((value) => value + 1);
+                          setEngineRun(null);
+                        }}
+                      >
                         Back to recorded run
                       </button>
                     </div>
                     <Replay
+                      injected
                       key={engineRun.label}
                       trace={engineRun.trace}
                       initialTick={0}
@@ -172,6 +184,7 @@ export function App({ fetcher, initialSearch }: { fetcher: Fetcher; initialSearc
                 )}
                 {trace.status === "ready" && (
                   <FaultInjector
+                    key={JSON.stringify([active?.id, session])}
                     trace={trace.value}
                     onTrace={(value, label) => setEngineRun({ trace: value, label })}
                   />

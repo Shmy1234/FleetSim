@@ -1,3 +1,4 @@
+import { useReplaySource } from "./ReplaySource";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Cell, Frame, Trace } from "../data";
 import { getModeColors, palette } from "../palette";
@@ -180,6 +181,7 @@ interface Props {
 }
 
 export function Warehouse3D({ trace, frame, selected, onSelect, onUnsupported }: Props) {
+  const source = useReplaySource();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [view, setView] = useState({
@@ -277,7 +279,7 @@ export function Warehouse3D({ trace, frame, selected, onSelect, onUnsupported }:
         width={VIEW_WIDTH}
         height={VIEW_HEIGHT}
         role="img"
-        aria-label={`3D view. ${describeFrame(frame)} Recorded simulation.${selected === null ? "" : ` Robot ${selected} selected.`}`}
+        aria-label={`3D view. ${describeFrame(frame)} ${source}.${selected === null ? "" : ` Robot ${selected} selected.`}`}
         onPointerDown={(event) => {
           drag.current = { x: event.clientX, y: event.clientY, moved: false };
         }}

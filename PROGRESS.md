@@ -1,5 +1,17 @@
 # FleetSim progress
 
+## Issue #27, replay selection and package checks
+
+- Untouched fast passed at 782ebe0 with 134 Vitest and 99 CTest cases. Two new tests failed before the fix. After Back, the held step-44 success replaced the recording and the held 503 posted a stale alert. Back now resets the injector session. Changing recordings also replaces the form.
+- [Package verification](docs/replay-check.md) covers the Windows ZIP, headless Chromium, native trace parity, controlled response delay and forced cleanup. ZIP SHA-256 `0be1bbca6f090121e05aa1be3bab75dba0ada5b322686274d9784c1979ee3694` matched its sidecar.
+- The banner spans the grid. The inspector distinguishes the scheduled steps from the cell state in the pre-step frame. The native planner, historical recordings, benchmark evidence and media are unchanged.
+
+## Issue #25, Windows replay
+
+- From synchronized main e98231f, unchanged fast passed at 20261222T025851Z. Two new tests failed before their fixes. Selecting another recording kept the injected trace, and an outstanding request could repopulate it after unmount. Both paths now leave the selected recording visible.
+- [Reproduction and scope](docs/replay-check.md) cover the x64 VS 2022 setup, offline native tests, local archive build and a second extraction of the final ZIP. SHA-256 `4a97f1b6f58f53414bafb3d13697b8b0de7db34ed8a2de2f3c103c029227193a` matched its sidecar. The browser harness and a separate CLI invocation agreed on global seed 1 with an added closure. Missing-engine recovery passed.
+- Fresh paired totals were 1,596 / 1,562 wait ticks and 475 / 476 deliveries (local / global). The original 36 recordings, prior grid rerun, static trials and media remain unchanged. No physical browser or GPU checks.
+
 ## 21 December 2026
 
 - Issue #23 splits missing arguments and valid report generation into independent CLI tests. The unchanged fast check timed out at 7,075 ms in the combined case. The five-second deadline, real child processes, fixtures and assertions are unchanged.

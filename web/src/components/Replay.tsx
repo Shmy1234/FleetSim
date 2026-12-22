@@ -6,12 +6,14 @@ import { recordedBlockage } from "../recordedBlockage";
 import { useReducedMotion, useReplayClock } from "../useReplayMotion";
 import { BlockageReplay } from "./BlockageReplay";
 import { Controls } from "./Controls";
+import { InjectedReplay } from "./ReplaySource";
 import { Legend } from "./Legend";
 import { MetricsPanel } from "./MetricsPanel";
 import { ProgressChart } from "./ProgressChart";
 import { RobotInspector, WarehouseStage } from "./WarehouseStage";
 
 interface ReplayProps {
+  injected?: boolean;
   trace: Trace;
   initialTick: number;
   initialSpeed: number;
@@ -65,7 +67,7 @@ export function Replay(props: ReplayProps) {
   };
 
   return (
-    <>
+    <InjectedReplay.Provider value={props.injected ?? false}>
       <section ref={stage} className="panel stage-panel" aria-labelledby="sim-title">
         <div className="panel-heading stage-heading">
           <div>
@@ -73,8 +75,8 @@ export function Replay(props: ReplayProps) {
               {trace.planner === "local" ? "Local repair" : "Global replanning"}
             </h2>
             <p className="caption stage-meta">
-              Recorded simulation · seed {trace.seed} · {trace.width} × {trace.height} cells ·{" "}
-              {frame.robots.length} robots
+              {props.injected ? "Injected simulation" : "Recorded simulation"} · seed {trace.seed} ·{" "}
+              {trace.width} × {trace.height} cells · {frame.robots.length} robots
             </p>
           </div>
           {blockage && (
@@ -119,6 +121,6 @@ export function Replay(props: ReplayProps) {
       <div className="layout-full">
         <ProgressChart trace={trace} tick={playback.tick} />
       </div>
-    </>
+    </InjectedReplay.Provider>
   );
 }

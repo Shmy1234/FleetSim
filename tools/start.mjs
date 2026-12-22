@@ -22,7 +22,7 @@ const files = new Map(
   ]),
 );
 let busy = false;
-const server = createServer(async (req, res) => {
+export const server = createServer(async (req, res) => {
   const fail = (code, error) =>
     res.writeHead(code, { "Content-Type": "application/json" }).end(JSON.stringify({ error }));
   const host = "127.0.0.1:" + server.address().port;

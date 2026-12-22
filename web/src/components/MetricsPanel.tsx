@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { InjectedReplay } from "./ReplaySource";
+import { useContext, useMemo } from "react";
 import type { FailureEvent, Frame, Trace } from "../data";
 import { auditTrace } from "../traceAudit";
 import { TraceAuditPanel } from "./TraceAuditPanel";
@@ -42,6 +43,7 @@ export function MetricsPanel({
   onSeek?: (tick: number, index: number) => void;
   selectedFailure?: number | null;
 }) {
+  const injected = useContext(InjectedReplay);
   const audit = useMemo(() => auditTrace(trace), [trace]);
   const activeCount = trace.failures.filter(
     (failure) => failureStatus(failure, frame.tick) === "active",
@@ -63,8 +65,21 @@ export function MetricsPanel({
               {FAILURE_LABELS[inspected.kind]} · {failureTarget(inspected)}
             </p>
             <p className="caption">
-              {STATUS_LABELS[failureStatus(inspected, frame.tick)]} at tick {frame.tick} · ticks{" "}
-              {inspected.start} to {inspected.start + inspected.duration}
+              {STATUS_LABELS[failureStatus(inspected, frame.tick)]} at tick {frame.tick} · steps{" "}
+              {inspected.start}–{inspected.start + inspected.duration - 1}
+              {inspected.kind === "blocked_aisle" && (
+                <span>
+                  {" "}
+                  · blocked frames {inspected.start + 1}–
+                  {Math.min(trace.frames.length - 1, inspected.start + inspected.duration)}. Cell{" "}
+                  {frame.blocked.some(
+                    ([x, y]) => x === inspected.cell[0] && y === inspected.cell[1],
+                  )
+                    ? "blocked"
+                    : "open"}{" "}
+                  in frame {frame.tick}.
+                </span>
+              )}
             </p>
           </div>
         ) : (
@@ -99,8 +114,8 @@ export function MetricsPanel({
         </dl>
         {frame.collisions > 0 && (
           <p className="collision-note">
-            {frame.collisions === 1 ? "Collision detected" : "Collisions detected"} in the recorded
-            replay.
+            {frame.collisions === 1 ? "Collision detected" : "Collisions detected"} in the{" "}
+            {injected ? "injected" : "recorded"} replay.
           </p>
         )}
       </section>
@@ -119,6 +134,10 @@ export function MetricsPanel({
             </span>
           )}
         </div>
+        <p className="caption">
+          Active means scheduled for this step. The schedule excludes the end tick. The map shows
+          the frame before the step, so changes appear one frame later.
+        </p>
         {trace.failures.length === 0 ? (
           <p className="caption">No failures injected in this run.</p>
         ) : (

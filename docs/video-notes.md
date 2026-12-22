@@ -15,10 +15,14 @@ It builds the native engine, writes both planner traces and the five-seed paired
 1. Open the dashboard. The header reads **Local repair** or **Global replanning** with `Recorded simulation · seed 1 · 16 × 11 cells · 8 robots`.
 2. In **Compare a run**, choose **Local repair · seed 1**.
 3. Press **Watch aisle blockage**. The replay plays ticks 64 to 89 of the recorded trace: aisle cell 0, 7 is open, is first recorded blocked at tick 69 and reopens at tick 89. The nearest moving robot is selected and its recent recorded cells show as a trail. The caption under the button follows the aisle state.
-4. Point at the **Failure schedule**: the blocked aisle row turns **Active** while the aisle is closed. **Replay metrics** shows collisions from the independent checker.
+4. Point at the **Failure schedule**: the seeded row is **Active** for steps 68 through 87. The map shows pre-step frames, so the cell is blocked in frames 69 through 88. **Replay metrics** shows collisions from the independent checker.
 5. Press **Step forward** a few times to show that the state changes one recorded tick at a time.
 6. Scroll to **Planner comparison: local repair vs global replanning** and read the numbers below.
 7. Optional: switch to **Global replanning · seed 1** to show the same seed under the other policy.
+
+## Packaged injection walkthrough
+
+Select Global replanning, seed 1. Run the engine for cell (0,7), start 40 and duration 100. Confirm **New simulation** and **Injected simulation**. Choose the schedule row starting at 40, distinct from the seeded row at 68 for the same cell. Point out the open cell in frame 40, then advance one step. Steps 40 through 139 produce blocked frames 41 through 140. The inspector shows **Ended** at 140 with the last blocked frame still visible. Advance to 141 to show the open cell. Choose **Back to recorded run** and check the recorded label. The historical video and benchmark below describe earlier runs.
 
 ## Numbers to say on camera
 

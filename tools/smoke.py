@@ -20,8 +20,13 @@ def check(base, path, status=200, body=None, **headers):
         return response.read()
 
 
-def exercise(base):
-    subprocess.run(["node", "tools/replay-smoke.mjs", base], check=True, timeout=30)
+def exercise(base, engine):
+    oracle = engine.parent / "independent trace.json"
+    subprocess.run([str(engine), "--planner", "global", "--robots", "8", "--ticks", "400",
+                    "--failures", "10", "--seed", "1", "--block", "0,7,40,100",
+                    "--trace", str(oracle)], check=True, timeout=60)
+    subprocess.run(["node", "tools/replay-smoke.mjs", base, str(engine), str(oracle)],
+                   check=True, timeout=30)
     html = check(base, "/").decode()
     for asset in html.split('"'):
         if asset.startswith("./assets/"):
@@ -53,6 +58,7 @@ def exercise(base):
             assert len(set(cells)) == len(cells) == 8
             moves = set(zip(previous, cells))
             assert not any(a != b and (b, a) in moves for a, b in moves)
+            assert ([0, 7] in frame["blocked"]) == (41 <= frame["t"] <= 140)
             if 40 <= frame["t"] < 140:
                 assert (0, 7) not in cells
             assert not set(cells).intersection(map(tuple, frame["blocked"]))
@@ -68,13 +74,19 @@ with tempfile.TemporaryDirectory(prefix="FleetSim smoke ") as folder:
         archive.extractall(folder)
     engine, = Path(folder).glob("fleetsim_cli*")
     engine.chmod(0o755)
-    with subprocess.Popen(["node", str(Path(folder, "start.mjs"))],
-                          stdout=subprocess.PIPE, text=True) as server:
+    launch = """import { server } from './start.mjs';
+                process.stdin.resume().on('end', () => server.close());"""
+    with subprocess.Popen(["node", "--input-type=module", "-e", launch], stdin=subprocess.PIPE,
+                          cwd=folder, stdout=subprocess.PIPE, text=True) as server:
         try:
             base = server.stdout.readline().strip()
-            exercise(base)
+            exercise(base, engine)
             engine.rename(engine.with_suffix(".disabled"))
             check(base, "/api/run", 503, b'{"planner":"local","seed":4,"blocks":[]}')
             check(base, "/")
+            engine.with_suffix(".disabled").rename(engine)
+            check(base, "/api/run", 200, b'{"planner":"local","seed":4,"blocks":[]}')
         finally:
-            server.terminate()
+            server.stdin.close()
+            if server.wait() != 0:
+                raise RuntimeError("Packaged server failed during shutdown")

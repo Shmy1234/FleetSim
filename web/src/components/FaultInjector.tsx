@@ -83,6 +83,7 @@ export function FaultInjector({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const form = event.currentTarget;
     const problem = validate();
     if (problem) return setStatus({ kind: "error", message: problem });
     setStatus({ kind: "running" });
@@ -93,12 +94,14 @@ export function FaultInjector({
         seed: trace.seed,
         blocks: [block],
       });
+      if (!form.isConnected) return;
       setStatus({ kind: "idle" });
       onTrace(
         result,
-        `Engine run · ${trace.planner} · seed ${trace.seed} · blocked aisle ${block.x},${block.y} ticks ${start}–${start + duration - 1}`,
+        `Engine run · ${trace.planner} · seed ${trace.seed} · blocked aisle ${block.x},${block.y} · simulation steps (ticks ${start}–${start + duration - 1}) · blocked frames ${start + 1}–${Math.min(lastTick, start + duration)}`,
       );
     } catch (error) {
+      if (!form.isConnected) return;
       setStatus({ kind: "error", message: error instanceof Error ? error.message : "Run failed" });
     }
   };
@@ -110,8 +113,8 @@ export function FaultInjector({
         <span className="eyebrow">Runs the C++ engine</span>
       </div>
       <p className="caption">
-        Adds one blocked aisle to this run's seeded failures and replays the new simulated trace.
-        Needs the local engine API from node tools/demo.mjs.
+        Each simulation adds one closure to the selected recording's seeded scenario. Start the
+        local server with node start.mjs in the ZIP or node tools/demo.mjs from source.
       </p>
       <form className="fault-form" noValidate onSubmit={(event) => void submit(event)}>
         <NumberField
