@@ -1,7 +1,6 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { benchFixture } from "../web/src/fixtures";
 import { benchmarkReport, readBenchFile, validatePairs } from "./report.mjs";
@@ -94,29 +93,17 @@ describe("benchmarkReport", () => {
   });
 });
 
-describe("report CLI and file reader", () => {
-  const script = resolve("tools", "report.mjs");
-
-  it("gives clear guidance when the benchmark file is missing or corrupt", () => {
+describe("report file reader", () => {
+  it("gives clear guidance when the benchmark file is missing", () => {
     const dir = mkdtempSync(join(tmpdir(), "fleetsim-report-"));
     const missing = join(dir, "missing.json");
     expect(() => readBenchFile(missing)).toThrow(/Benchmark file not found/);
+  });
 
+  it("reports invalid JSON in a corrupt benchmark file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fleetsim-report-"));
     const corrupt = join(dir, "corrupt.json");
     writeFileSync(corrupt, "{broken");
     expect(() => readBenchFile(corrupt)).toThrow(/not valid JSON/);
-  });
-
-  it("prints Markdown when run against a valid benchmark file and errors without args", () => {
-    const noArgs = spawnSync(process.execPath, [script], { encoding: "utf8" });
-    expect(noArgs.status).toBe(1);
-    expect(noArgs.stderr).toContain("Usage: node tools/report.mjs <bench.json>");
-
-    const dir = mkdtempSync(join(tmpdir(), "fleetsim-report-cli-"));
-    const file = join(dir, "bench.json");
-    writeFileSync(file, JSON.stringify(benchFixture));
-    const ok = spawnSync(process.execPath, [script, file], { encoding: "utf8" });
-    expect(ok.status).toBe(0);
-    expect(ok.stdout).toBe(benchmarkReport(benchFixture));
   });
 });

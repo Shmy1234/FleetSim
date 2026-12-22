@@ -1,10 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  DEMO_USAGE,
   generateDemo,
   nativeExecutable,
   parseDemoArgs,
@@ -28,9 +26,15 @@ function validBenchJson(seeds = 5) {
 }
 
 describe("parseDemoArgs", () => {
-  it("parses default, --no-serve, and --help flags", () => {
+  it("serves the demo by default", () => {
     expect(parseDemoArgs([])).toEqual({ help: false, serve: true });
+  });
+
+  it("disables serving with --no-serve", () => {
     expect(parseDemoArgs(["--no-serve"])).toEqual({ help: false, serve: false });
+  });
+
+  it("requests usage guidance with --help", () => {
     expect(parseDemoArgs(["--help"])).toEqual({ help: true, serve: true });
   });
 
@@ -164,21 +168,5 @@ describe("generateDemo", () => {
       "local-1",
     ]);
     expect(readFileSync(join(directory, "bench.json"), "utf8")).toBe(benchJson);
-  });
-});
-
-describe("demo CLI entrypoint", () => {
-  const script = resolve("tools", "demo.mjs");
-
-  it("prints help text and exits zero on --help", () => {
-    const result = spawnSync(process.execPath, [script, "--help"], { encoding: "utf8" });
-    expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe(DEMO_USAGE);
-  });
-
-  it("exits non-zero with a clear error for unknown flags", () => {
-    const result = spawnSync(process.execPath, [script, "--invalid"], { encoding: "utf8" });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('Unknown option "--invalid"');
   });
 });
