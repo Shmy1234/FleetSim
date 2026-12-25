@@ -1,5 +1,9 @@
 # FleetSim progress
 
+## Site benchmark text, 25 December 2026
+
+- The home and overview pages quoted 266 versus 303.4 wait ticks without saying the figures came from the original planner. They now add the revised result, 319.2 versus 312.4, which reverses the comparison. Both pairs are five-run means of the [published totals](docs/warehouse-repair.md#lifelong-simulation). The 36 recordings and the walkthrough still show the original planner.
+
 ## Issue #27, replay selection and package checks
 
 - Untouched fast passed at 782ebe0 with 134 Vitest and 99 CTest cases. Two new tests failed before the fix. After Back, the held step-44 success replaced the recording and the held 503 posted a stale alert. Back now resets the injector session. Changing recordings also replaces the form.

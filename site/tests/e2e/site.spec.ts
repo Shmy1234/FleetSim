@@ -8,7 +8,9 @@ test("home tells the story and passes axe", async ({ page }) => {
   await page.goto("/");
   const results = page.getByRole("region", { name: "Simulation results" });
   await expect(results).toContainText("Across 36 simulated runs, the fleet completed 2,390 tasks with 180 injected failures, 0 collisions and 0 deadlocks.");
+  await expect(results).toContainText("original planner. In its separate five-seed benchmark");
   await expect(results).toContainText("local repair averaged 266 wait ticks per run versus 303.4 for global replanning.");
+  await expect(results).toContainText("the same benchmark reversed: local repair averaged 319.2 wait ticks versus 312.4 for global replanning.");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("warehouse fleet");
   await expect(page.getByRole("link", { name: /try the demo/i }).first()).toBeVisible();
   await expectAccessible(page);
